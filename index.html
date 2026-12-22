@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ru" class="dark">
 <head>
@@ -239,8 +240,27 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">API-ключ</label>
-          <input id="apiKeyInput" type="password" placeholder="Вставьте ваш ключ (начинается с AIza...)" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">API-ключ (активного провайдера)</label>
+          <input id="apiKeyInput" type="password" placeholder="Вставьте ваш ключ (AIza... или sk-or-v1-...)" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <!-- Хранилище нескольких бесплатных ключей + автоподбор -->
+        <div class="bg-[#0B0F19] border border-[#25324E] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-white">Связка бесплатных ключей</p>
+            <button type="button" onclick="autoPickWorkingProvider()" id="autoPickBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-[11px] font-bold text-emerald-300 active:scale-95 transition">
+              ⚡ Автоподбор
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400">Можно сохранить сразу несколько ключей — при 401/404/429 приложение переключится на рабочий.</p>
+
+          <div class="grid grid-cols-1 gap-2">
+            <input id="keyGeminiInput" type="password" placeholder="Gemini ключ (AIza...)" class="w-full bg-[#131B2E] border border-[#1E2942] rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            <input id="keyOpenRouterInput" type="password" placeholder="OpenRouter ключ (sk-or-v1-...)" class="w-full bg-[#131B2E] border border-[#1E2942] rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            <input id="keyGroqInput" type="password" placeholder="Groq ключ (gsk_...)" class="w-full bg-[#131B2E] border border-[#1E2942] rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            <input id="keyHuggingFaceInput" type="password" placeholder="Hugging Face токен (hf_...)" class="w-full bg-[#131B2E] border border-[#1E2942] rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+          <p id="autoPickStatus" class="hidden text-[11px] rounded-lg p-2 border leading-relaxed"></p>
         </div>
 
         <!-- Модель Gemini -->
@@ -280,7 +300,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1.5">Название модели</label>
-            <input id="customModelInput" type="text" placeholder="meta-llama/llama-3.3-70b-instruct:free" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            <input id="customModelInput" type="text" placeholder="openrouter/free" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
@@ -458,10 +478,16 @@
     let settings = {
       provider: 'gemini',
       apiKey: '',
+      keys: {
+        gemini: '',
+        openrouter: '',
+        groq: '',
+        huggingface: ''
+      },
       geminiModel: 'gemini-2.5-flash',
       useSearch: false,
       customUrl: 'https://openrouter.ai/api/v1/chat/completions',
-      customModel: 'meta-llama/llama-3.3-70b-instruct:free'
+      customModel: 'openrouter/free'
     };
     let currentFilter = 'all';
     let openAccordions = {};
@@ -482,7 +508,7 @@
         el.style.opacity = '0';
         el.style.transition = 'opacity 0.25s';
         setTimeout(() => el.remove(), 250);
-      }, 4000);
+      }, 4500);
     }
 
     function escapeHtml(str = '') {
@@ -550,10 +576,28 @@
     function loadSettings() {
       try {
         const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
-        if (raw) settings = { ...settings, ...JSON.parse(raw) };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          settings = {
+            ...settings,
+            ...parsed,
+            keys: { ...settings.keys, ...(parsed.keys || {}) }
+          };
+        }
       } catch (e) {}
+
+      // Миграция старого ключа в связку ключей
+      if (settings.apiKey && !settings.keys[settings.provider]) {
+        settings.keys[settings.provider] = settings.apiKey;
+      }
+
       document.getElementById('apiProviderSelect').value = settings.provider;
-      document.getElementById('apiKeyInput').value = settings.apiKey;
+      document.getElementById('apiKeyInput').value = settings.keys[settings.provider] || settings.apiKey || '';
+      document.getElementById('keyGeminiInput').value = settings.keys.gemini || '';
+      document.getElementById('keyOpenRouterInput').value = settings.keys.openrouter || '';
+      document.getElementById('keyGroqInput').value = settings.keys.groq || '';
+      document.getElementById('keyHuggingFaceInput').value = settings.keys.huggingface || '';
+
       const select = document.getElementById('geminiModelSelect');
       if (settings.geminiModel && ![...select.options].some(o => o.value === settings.geminiModel)) {
         const opt = document.createElement('option');
@@ -571,17 +615,183 @@
 
     function saveSettings() {
       settings.provider = document.getElementById('apiProviderSelect').value;
-      settings.apiKey = document.getElementById('apiKeyInput').value.trim();
+      const activeKey = document.getElementById('apiKeyInput').value.trim();
+
+      settings.keys = {
+        gemini: document.getElementById('keyGeminiInput').value.trim(),
+        openrouter: document.getElementById('keyOpenRouterInput').value.trim(),
+        groq: document.getElementById('keyGroqInput').value.trim(),
+        huggingface: document.getElementById('keyHuggingFaceInput').value.trim()
+      };
+
+      if (activeKey) {
+        if (settings.provider === 'gemini') settings.keys.gemini = activeKey;
+        else if (settings.provider === 'openrouter') settings.keys.openrouter = activeKey;
+        else if (settings.provider === 'groq') settings.keys.groq = activeKey;
+        else settings.apiKey = activeKey;
+      }
+
+      settings.apiKey = settings.keys[settings.provider] || activeKey || '';
       settings.geminiModel = document.getElementById('geminiModelSelect').value;
       settings.useSearch = document.getElementById('useSearchCheckbox').checked;
       settings.customUrl = document.getElementById('customUrlInput').value.trim();
       settings.customModel = document.getElementById('customModelInput').value.trim();
+
       localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
       updateHeaderApiBadge();
-      showToast('Настройки ИИ сохранены', 'success');
+      showToast('Настройки и ключи сохранены', 'success');
     }
 
-    // Проверка ключа и загрузка списка живых моделей напрямую от Google
+    function getCandidateConfigs() {
+      const k = settings.keys || {};
+      const list = [];
+
+      const pushProvider = (provider, key) => {
+        if (!key) return;
+        if (provider === 'gemini') {
+          list.push({
+            provider: 'gemini',
+            key,
+            model: (settings.geminiModel || 'gemini-2.5-flash').replace(/^models\//, '')
+          });
+        } else if (provider === 'openrouter') {
+          list.push({
+            provider: 'openrouter',
+            key,
+            url: 'https://openrouter.ai/api/v1/chat/completions',
+            model: 'openrouter/free'
+          });
+        } else if (provider === 'groq') {
+          list.push({
+            provider: 'groq',
+            key,
+            url: 'https://api.groq.com/openai/v1/chat/completions',
+            model: 'llama-3.3-70b-versatile'
+          });
+        } else if (provider === 'huggingface') {
+          list.push({
+            provider: 'huggingface',
+            key,
+            url: 'https://router.huggingface.co/v1/chat/completions',
+            model: settings.customModel && settings.customModel.includes('/') ? settings.customModel : 'Qwen/Qwen2.5-72B-Instruct'
+          });
+        } else {
+          list.push({
+            provider: 'custom',
+            key,
+            url: settings.customUrl || 'https://openrouter.ai/api/v1/chat/completions',
+            model: settings.customModel || 'openrouter/free'
+          });
+        }
+      };
+
+      // Сначала активный провайдер, затем остальные сохранённые ключи
+      const activeKey = k[settings.provider] || settings.apiKey;
+      pushProvider(settings.provider, activeKey);
+
+      if (settings.provider !== 'openrouter') pushProvider('openrouter', k.openrouter);
+      if (settings.provider !== 'groq') pushProvider('groq', k.groq);
+      if (settings.provider !== 'huggingface') pushProvider('huggingface', k.huggingface);
+      if (settings.provider !== 'gemini') pushProvider('gemini', k.gemini);
+
+      return list;
+    }
+
+    async function testSingleConfig(cfg) {
+      const pingPrompt = 'Ответь одним словом: OK';
+      if (cfg.provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: pingPrompt }] }] })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return true;
+      }
+
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${cfg.key}`
+      };
+      if (cfg.provider === 'openrouter') {
+        headers['HTTP-Referer'] = window.location.origin || 'https://ai-match-pulse.local';
+        headers['X-Title'] = 'AI Match Pulse';
+      }
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [{ role: 'user', content: pingPrompt }],
+          max_tokens: 8
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return true;
+    }
+
+    async function autoPickWorkingProvider() {
+      // Подхватим свежие значения из полей перед проверкой
+      settings.keys = {
+        gemini: document.getElementById('keyGeminiInput').value.trim() || (document.getElementById('apiProviderSelect').value === 'gemini' ? document.getElementById('apiKeyInput').value.trim() : ''),
+        openrouter: document.getElementById('keyOpenRouterInput').value.trim() || (document.getElementById('apiProviderSelect').value === 'openrouter' ? document.getElementById('apiKeyInput').value.trim() : ''),
+        groq: document.getElementById('keyGroqInput').value.trim() || (document.getElementById('apiProviderSelect').value === 'groq' ? document.getElementById('apiKeyInput').value.trim() : ''),
+        huggingface: document.getElementById('keyHuggingFaceInput').value.trim()
+      };
+      settings.customUrl = document.getElementById('customUrlInput').value.trim() || settings.customUrl;
+      settings.customModel = document.getElementById('customModelInput').value.trim() || settings.customModel;
+
+      const candidates = getCandidateConfigs();
+      const statusEl = document.getElementById('autoPickStatus');
+      const btn = document.getElementById('autoPickBtn');
+
+      if (!candidates.length) {
+        statusEl.className = 'text-[11px] rounded-lg p-2 border leading-relaxed bg-rose-950/60 border-rose-500/40 text-rose-200';
+        statusEl.textContent = 'Добавьте хотя бы один ключ в поля выше.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Подбор...';
+      statusEl.classList.remove('hidden');
+      statusEl.className = 'text-[11px] rounded-lg p-2 border leading-relaxed bg-[#131B2E] border-blue-500/30 text-blue-200';
+      statusEl.textContent = 'Проверяю сохранённые ключи...';
+
+      const errors = [];
+      for (const cfg of candidates) {
+        try {
+          await testSingleConfig(cfg);
+          settings.provider = cfg.provider === 'huggingface' ? 'custom' : cfg.provider;
+          settings.apiKey = cfg.key;
+          if (cfg.provider === 'gemini') {
+            settings.geminiModel = cfg.model;
+          } else {
+            settings.customUrl = cfg.url;
+            settings.customModel = cfg.model;
+          }
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+          loadSettings();
+
+          statusEl.className = 'text-[11px] rounded-lg p-2 border leading-relaxed bg-emerald-950/60 border-emerald-500/40 text-emerald-200';
+          statusEl.textContent = `✓ Подобран рабочий провайдер: ${cfg.provider} (${cfg.model}).`;
+          showToast(`Автоподбор: ${cfg.provider}`, 'success');
+          btn.disabled = false;
+          btn.textContent = '⚡ Автоподбор';
+          return;
+        } catch (err) {
+          errors.push(`${cfg.provider}: ${err.message}`);
+        }
+      }
+
+      statusEl.className = 'text-[11px] rounded-lg p-2 border leading-relaxed bg-rose-950/60 border-rose-500/40 text-rose-200';
+      statusEl.textContent = `Ни один ключ не прошёл проверку (${errors.join(' | ')}).`;
+      showToast('Автоподбор не нашёл рабочий ключ', 'error');
+      btn.disabled = false;
+      btn.textContent = '⚡ Автоподбор';
+    }
+
     async function checkAndLoadGeminiModels() {
       const key = document.getElementById('apiKeyInput').value.trim();
       const info = document.getElementById('modelCheckResult');
@@ -612,7 +822,6 @@
           throw new Error('Google вернул пустой список моделей для этого ключа.');
         }
 
-        // Сортируем так, чтобы свежие flash-модели были первыми
         liveModels.sort((a, b) => {
           const score = n => (n.includes('flash') ? 0 : 10) + (n.includes('2.5') ? 0 : n.includes('2.0') ? 2 : 5);
           return score(a) - score(b);
@@ -652,6 +861,20 @@
       const p = document.getElementById('apiProviderSelect').value;
       document.getElementById('geminiOptionsBlock').classList.toggle('hidden', p !== 'gemini');
       document.getElementById('openaiCompatBlock').classList.toggle('hidden', p === 'gemini');
+      const keyInput = document.getElementById('apiKeyInput');
+      if (keyInput && settings.keys) {
+        keyInput.value = settings.keys[p] || settings.apiKey || '';
+      }
+      if (p === 'openrouter') {
+        const urlEl = document.getElementById('customUrlInput');
+        const modEl = document.getElementById('customModelInput');
+        if (!urlEl.value || urlEl.value.includes('groq.com')) {
+          urlEl.value = 'https://openrouter.ai/api/v1/chat/completions';
+        }
+        if (!modEl.value || modEl.value.includes('llama-3.3')) {
+          modEl.value = 'openrouter/free';
+        }
+      }
     }
 
     function updateHeaderApiBadge() {
@@ -673,7 +896,7 @@
       const liveTime = new Date(now - 38 * 60 * 1000);
       const finishedTime = new Date(now - 5 * 60 * 60 * 1000);
 
-      const demo = [
+      matches = [
         {
           id: 'demo-upcoming',
           sport: 'football',
@@ -742,7 +965,6 @@
         }
       ];
 
-      matches = demo;
       saveMatches();
       if (force) {
         renderMatches();
@@ -971,50 +1193,74 @@
     }
 
     async function callAI(prompt) {
-      if (!settings.apiKey) {
+      const candidates = getCandidateConfigs();
+      if (!candidates.length) {
         throw new Error('NO_KEY');
       }
 
-      if (settings.provider === 'gemini') {
-        const model = (settings.geminiModel || 'gemini-2.5-flash').replace(/^models\//, '');
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
-        const body = {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.3 }
-        };
-        if (settings.useSearch) {
-          body.tools = [{ google_search: {} }];
+      let lastError = null;
+
+      for (let i = 0; i < candidates.length; i++) {
+        const cfg = candidates[i];
+        try {
+          if (cfg.provider === 'gemini') {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+            const body = {
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.3 }
+            };
+            if (settings.useSearch) {
+              body.tools = [{ google_search: {} }];
+            }
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            });
+            if (!res.ok) {
+              const errText = await res.text();
+              throw new Error(`Gemini ${res.status}: ${errText.slice(0, 140)}`);
+            }
+            const data = await res.json();
+            return data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || '';
+          } else {
+            const headers = {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${cfg.key}`
+            };
+            if (cfg.provider === 'openrouter' || (cfg.url && cfg.url.includes('openrouter.ai'))) {
+              headers['HTTP-Referer'] = window.location.origin || 'https://ai-match-pulse.local';
+              headers['X-Title'] = 'AI Match Pulse';
+            }
+            const res = await fetch(cfg.url, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                model: cfg.model,
+                messages: [{ role: 'user', content: prompt }],
+                temperature: 0.3
+              })
+            });
+            if (!res.ok) {
+              const errText = await res.text();
+              throw new Error(`API ${res.status}: ${errText.slice(0, 140)}`);
+            }
+            const data = await res.json();
+            return data?.choices?.[0]?.message?.content || '';
+          }
+        } catch (err) {
+          lastError = err;
+          // При 401/403/404/429 пробуем следующий сохранённый ключ автоматически
+          const msg = String(err.message || '');
+          const shouldFallback = /\b(401|403|404|429)\b/.test(msg);
+          if (!shouldFallback || i === candidates.length - 1) {
+            throw err;
+          }
+          showToast(`${cfg.provider} вернул ошибку — пробую следующий ключ...`, 'info');
         }
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`Ошибка Gemini (${res.status}): ${errText.slice(0, 120)}`);
-        }
-        const data = await res.json();
-        return data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || '';
-      } else {
-        const res = await fetch(settings.customUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${settings.apiKey}`
-          },
-          body: JSON.stringify({
-            model: settings.customModel,
-            messages: [{ role: 'user', content: prompt }],
-            temperature: 0.3
-          })
-        });
-        if (!res.ok) {
-          throw new Error(`Ошибка API (${res.status})`);
-        }
-        const data = await res.json();
-        return data?.choices?.[0]?.message?.content || '';
       }
+
+      throw lastError || new Error('Не удалось выполнить запрос к ИИ');
     }
 
     function extractJson(text) {
@@ -1100,7 +1346,7 @@
         win1_percent: w1,
         draw_percent: dr,
         win2_percent: w2,
-        stats_summary: `${m.team1} и ${m.team2} показывают конкурентную игру в последних 5 матчах. (Демо-данные для проверки интерфейса — подключите Gemini API для реального разбора.)`,
+        stats_summary: `${m.team1} и ${m.team2} показывают конкурентную игру в последних 5 матчах. (Демо-данные для проверки интерфейса — подключите API для реального разбора.)`,
         news_factors: 'Существенных кадровых потерь в демо-сценарии не зафиксировано. Обе стороны мотивированы на результат.',
         betting_trends: 'Коэффициенты стабильны с лёгким уклоном в сторону фаворита по модели вероятностей.',
         verdict: `По демо-модели наиболее вероятный исход — ${rec === '1' ? m.team1 : rec === '2' ? m.team2 : 'Ничья'}.`,
