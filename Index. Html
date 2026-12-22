@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F19" />
+  <title>AI Match Pulse — Спортивный ИИ-анализатор</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bgMain: '#0B0F19',
+            cardBg: '#131B2E',
+            cardBorder: '#1E2942',
+            accentBlue: '#3B82F6',
+            accentPurple: '#8B5CF6',
+            win1: '#10B981',
+            draw: '#F59E0B',
+            win2: '#EF4444',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #0B0F19;
+      color: #F1F5F9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulseLive {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+    .animate-live {
+      animation: pulseLive 1.4s infinite ease-in-out;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s ease-out forwards;
+    }
+    .prob-bar {
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0B0F19] text-slate-100 antialiased">
+
+  <!-- ВЕРХНИЙ ХЕДЕР -->
+  <header class="sticky top-0 z-30 bg-[#0B0F19]/90 backdrop-blur-md border-b border-[#1E2942] px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4l3-8 4 14 3-6h4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-none text-white">AI Match Pulse</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5 font-medium">Спортивный ИИ-анализатор</p>
+        </div>
+      </div>
+
+      <button onclick="switchTab('settings')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#131B2E] border border-[#1E2942] text-[11px] font-semibold text-slate-300 active:scale-95 transition">
+        <span id="headerApiDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="headerApiLabel">Демо / Gemini</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-3.5 pt-3.5 pb-24">
+
+    <!-- ==================== ВКЛАДКА 1: МАТЧИ ==================== -->
+    <section id="tab-matches" class="space-y-3.5">
+
+      <!-- Компактная панель статистики (винрейт) -->
+      <div class="grid grid-cols-4 gap-2">
+        <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-2.5 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Всего</p>
+          <p id="statTotal" class="text-lg font-extrabold text-white mt-0.5 tabular-nums">0</p>
+        </div>
+        <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-2.5 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Завершено</p>
+          <p id="statFinished" class="text-lg font-extrabold text-blue-400 mt-0.5 tabular-nums">0</p>
+        </div>
+        <div class="bg-[#131B2E] border border-emerald-500/25 rounded-2xl p-2.5 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-emerald-400 font-semibold">Сработала</p>
+          <p id="statWon" class="text-lg font-extrabold text-emerald-400 mt-0.5 tabular-nums">0</p>
+        </div>
+        <div class="bg-[#131B2E] border border-red-500/25 rounded-2xl p-2.5 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-red-400 font-semibold">Не сработала</p>
+          <p id="statLost" class="text-lg font-extrabold text-red-400 mt-0.5 tabular-nums">0</p>
+        </div>
+      </div>
+
+      <!-- Фильтры по статусу -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-filter="all" onclick="setFilter('all')" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition">Все</button>
+        <button data-filter="live" onclick="setFilter('live')" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#131B2E] border border-[#1E2942] text-slate-300 transition">LIVE</button>
+        <button data-filter="upcoming" onclick="setFilter('upcoming')" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#131B2E] border border-[#1E2942] text-slate-300 transition">Ожидаются</button>
+        <button data-filter="finished" onclick="setFilter('finished')" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#131B2E] border border-[#1E2942] text-slate-300 transition">Завершённые</button>
+      </div>
+
+      <!-- Контейнер карточек матчей -->
+      <div id="matchesList" class="space-y-3.5"></div>
+
+      <!-- Пустое состояние -->
+      <div id="emptyState" class="hidden bg-[#131B2E] border border-dashed border-[#2A395B] rounded-2xl p-8 text-center">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-400 mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-white">Матчей пока нет</h3>
+        <p class="text-xs text-slate-400 mt-1">Добавьте первую пару соперников для живого отсчёта и ИИ-анализа.</p>
+        <button onclick="switchTab('add')" class="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-xs font-bold text-white active:scale-95 transition">
+          Добавить матч
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 2: ДОБАВИТЬ / РЕДАКТИРОВАТЬ ==================== -->
+    <section id="tab-add" class="hidden animate-slide-up">
+      <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="formTitle" class="text-base font-bold text-white">Новый матч</h2>
+          <button id="cancelEditBtn" onclick="resetForm()" class="hidden text-xs text-rose-400 font-semibold">Отмена</button>
+        </div>
+
+        <form id="matchForm" onsubmit="handleSaveMatch(event)" class="space-y-3.5">
+          <input type="hidden" id="editMatchId" />
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Вид спорта (влияет на длительность)</label>
+            <select id="sportSelect" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="football">⚽ Футбол (105 мин)</option>
+              <option value="hockey">🏒 Хоккей (150 мин)</option>
+              <option value="basketball">🏀 Баскетбол (120 мин)</option>
+              <option value="tennis">🎾 Теннис (120 мин)</option>
+              <option value="esports">🎮 Киберспорт (90 мин)</option>
+              <option value="mma">🥊 MMA / Бокс (30 мин)</option>
+              <option value="other">🏆 Другое (90 мин)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Команда 1 / Соперник 1</label>
+              <input id="team1Input" type="text" required placeholder="Например: Реал Мадрид" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Команда 2 / Соперник 2</label>
+              <input id="team2Input" type="text" required placeholder="Например: Барселона" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Дата и время начала матча</label>
+            <input id="startTimeInput" type="datetime-local" required class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div class="pt-1 border-t border-[#1E2942]">
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Наша ставка / Прогноз (необязательно)</label>
+            <div class="grid grid-cols-4 gap-2" id="betPickGroup">
+              <button type="button" data-pick="" onclick="selectFormBet('')" class="bet-pick-btn py-2.5 rounded-xl text-xs font-bold border border-blue-500 bg-blue-600/20 text-blue-300">Нет</button>
+              <button type="button" data-pick="1" onclick="selectFormBet('1')" class="bet-pick-btn py-2.5 rounded-xl text-xs font-bold border border-[#25324E] bg-[#0B0F19] text-slate-300">П1</button>
+              <button type="button" data-pick="draw" onclick="selectFormBet('draw')" class="bet-pick-btn py-2.5 rounded-xl text-xs font-bold border border-[#25324E] bg-[#0B0F19] text-slate-300">Ничья</button>
+              <button type="button" data-pick="2" onclick="selectFormBet('2')" class="bet-pick-btn py-2.5 rounded-xl text-xs font-bold border border-[#25324E] bg-[#0B0F19] text-slate-300">П2</button>
+            </div>
+            <input type="hidden" id="userBetPick" value="" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Коэффициент</label>
+              <input id="betOddsInput" type="number" step="0.01" min="1.01" placeholder="1.85" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Сумма ставки (₸ / ₽ / $)</label>
+              <input id="betAmountInput" type="text" placeholder="1000" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 tabular-nums" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full mt-2 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-sm font-bold text-white shadow-lg shadow-blue-600/20 active:scale-[0.98] transition">
+            Сохранить матч
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 3: НАСТРОЙКИ ИИ ==================== -->
+    <section id="tab-settings" class="hidden animate-slide-up space-y-3.5">
+      <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 shadow-xl space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Настройки ИИ-провайдера</h2>
+          <p class="text-xs text-slate-400 mt-1">Ключ хранится только локально на вашем смартфоне (localStorage).</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Провайдер ИИ</label>
+          <select id="apiProviderSelect" onchange="onProviderChange()" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-blue-500">
+            <option value="gemini">Google Gemini API (по умолчанию, бесплатный тариф)</option>
+            <option value="openrouter">OpenRouter (OpenAI-совместимый)</option>
+            <option value="groq">Groq Cloud (OpenAI-совместимый)</option>
+            <option value="custom">Custom OpenAI-compatible Endpoint</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">API-ключ</label>
+          <input id="apiKeyInput" type="password" placeholder="Вставьте ваш ключ (начинается с AIza...)" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <!-- Модель Gemini -->
+        <div id="geminiOptionsBlock" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Модель Gemini</label>
+            <select id="geminiModelSelect" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (рекомендуется)</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite</option>
+              <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="checkAndLoadGeminiModels()" id="checkModelsBtn" class="w-full py-2.5 rounded-xl bg-blue-600/20 border border-blue-500/40 text-xs font-bold text-blue-300 active:scale-[0.98] transition">
+            🔍 Проверить ключ и загрузить живые модели
+          </button>
+
+          <p id="modelCheckResult" class="hidden text-[11px] rounded-xl p-2.5 border leading-relaxed"></p>
+
+          <label class="flex items-center justify-between gap-3 bg-[#0B0F19] border border-[#25324E] rounded-xl p-3 cursor-pointer">
+            <div>
+              <p class="text-xs font-semibold text-white">Google Search Grounding</p>
+              <p class="text-[11px] text-slate-400">Поиск свежих новостей, травм и текущих коэффициентов</p>
+            </div>
+            <input id="useSearchCheckbox" type="checkbox" class="w-5 h-5 accent-blue-500 rounded" />
+          </label>
+        </div>
+
+        <!-- Блок для OpenAI-совместимых API -->
+        <div id="openaiCompatBlock" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Base URL</label>
+            <input id="customUrlInput" type="url" placeholder="https://openrouter.ai/api/v1/chat/completions" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Название модели</label>
+            <input id="customModelInput" type="text" placeholder="meta-llama/llama-3.3-70b-instruct:free" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-sm font-bold text-white active:scale-[0.98] transition">
+          Сохранить настройки
+        </button>
+      </div>
+
+      <!-- Сброс к демо-данным -->
+      <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold text-white">Управление данными</h3>
+        <p class="text-xs text-slate-400">Можно восстановить 3 стартовых примера или очистить список матчей.</p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="loadDemoMatches(true)" class="py-2.5 rounded-xl bg-[#0B0F19] border border-[#25324E] text-xs font-semibold text-blue-300 active:scale-95 transition">Загрузить примеры</button>
+          <button onclick="clearAllMatches()" class="py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs font-semibold text-red-400 active:scale-95 transition">Очистить всё</button>
+        </div>
+      </div>
+
+      <div class="bg-[#131B2E]/70 border border-[#1E2942] rounded-2xl p-4 text-xs text-slate-400 space-y-1.5 leading-relaxed">
+        <p class="font-bold text-slate-200">Как получить бесплатный ключ Gemini:</p>
+        <p>1. Откройте <span class="text-blue-400">aistudio.google.com</span> в браузере.</p>
+        <p>2. Войдите через Google-аккаунт и нажмите <span class="text-white font-semibold">Get API key</span> → <span class="text-white font-semibold">Create API key</span>.</p>
+        <p>3. Скопируйте ключ, вставьте выше и нажмите <span class="text-blue-300 font-semibold">«Проверить ключ и загрузить живые модели»</span>.</p>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 4: ИСТОРИЯ, СТАТИСТИКА И ЭКСПОРТ ==================== -->
+    <section id="tab-history" class="hidden animate-slide-up space-y-3.5">
+      <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">Статистика ставок</h2>
+          <span id="histWinrateBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 tabular-nums">Винрейт: 0%</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-[#0B0F19] border border-[#25324E] rounded-xl p-2.5 text-center">
+            <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Сыграно</p>
+            <p id="histTotalBets" class="text-base font-extrabold text-white mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-[#0B0F19] border border-emerald-500/25 rounded-xl p-2.5 text-center">
+            <p class="text-[9px] uppercase tracking-wider text-emerald-400 font-semibold">Выигрыши</p>
+            <p id="histWonBets" class="text-base font-extrabold text-emerald-400 mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-[#0B0F19] border border-red-500/25 rounded-xl p-2.5 text-center">
+            <p class="text-[9px] uppercase tracking-wider text-red-400 font-semibold">Проигрыши</p>
+            <p id="histLostBets" class="text-base font-extrabold text-red-400 mt-0.5 tabular-nums">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-[#0B0F19] border border-[#25324E] rounded-xl p-3">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Поставлено</p>
+            <p id="histTotalStaked" class="text-sm font-extrabold text-white mt-0.5 tabular-nums">0</p>
+          </div>
+          <div class="bg-[#0B0F19] border border-[#25324E] rounded-xl p-3">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Чистый результат (Profit)</p>
+            <p id="histNetProfit" class="text-sm font-extrabold text-slate-200 mt-0.5 tabular-nums">0</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold text-white">Напоминания за 1 час до матча</p>
+          <p id="notifStatusText" class="text-[11px] text-slate-400 mt-0.5">Статус: не проверено</p>
+        </div>
+        <button onclick="enableMatchNotifications()" class="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600/20 border border-blue-500/40 text-xs font-bold text-blue-300 active:scale-95 transition">
+          Включить
+        </button>
+      </div>
+
+      <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 space-y-2.5">
+        <h3 class="text-sm font-bold text-white">Экспорт данных</h3>
+        <p class="text-xs text-slate-400">Сохраните все матчи, прогнозы ИИ и результаты ставок на телефон.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportData('csv')" class="py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-xs font-bold text-emerald-300 active:scale-95 transition">📄 Скачать CSV</button>
+          <button onclick="exportData('json')" class="py-2.5 rounded-xl bg-purple-600/20 border border-purple-500/40 text-xs font-bold text-purple-300 active:scale-95 transition">📦 Скачать JSON</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">История завершённых матчей</h3>
+        <div id="historyList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#0B0F19]/95 backdrop-blur-lg border-t border-[#1E2942] pb-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('matches')" id="nav-matches" class="nav-btn flex flex-col items-center justify-center gap-1 text-blue-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span class="text-[10px]">Матчи</span>
+      </button>
+      <button onclick="switchTab('add')" id="nav-add" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[10px]">Добавить</span>
+      </button>
+      <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[10px]">История</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[10px]">Настройки</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- МОДАЛЬНОЕ ОКНО: УКАЗАТЬ ИТОГ МАТЧА -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md bg-[#131B2E] border border-[#25324E] rounded-2xl p-4 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Итог матча и проверка ставки</h3>
+        <button onclick="closeResultModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p id="resultModalTeams" class="text-xs font-semibold text-blue-300"></p>
+
+      <input type="hidden" id="resultMatchId" />
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-2">Кто победил?</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectResultWinner('1')" id="resBtn1" class="res-winner-btn py-3 px-2 rounded-xl border border-[#25324E] bg-[#0B0F19] text-xs font-bold text-slate-200 transition">П1</button>
+          <button type="button" onclick="selectResultWinner('draw')" id="resBtnDraw" class="res-winner-btn py-3 px-2 rounded-xl border border-[#25324E] bg-[#0B0F19] text-xs font-bold text-slate-200 transition">Ничья</button>
+          <button type="button" onclick="selectResultWinner('2')" id="resBtn2" class="res-winner-btn py-3 px-2 rounded-xl border border-[#25324E] bg-[#0B0F19] text-xs font-bold text-slate-200 transition">П2</button>
+        </div>
+        <input type="hidden" id="selectedResultWinner" value="" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Счёт матча (необязательно, напр. 2:1)</label>
+        <input id="resultScoreInput" type="text" placeholder="2:1" class="w-full bg-[#0B0F19] border border-[#25324E] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 tabular-nums" />
+      </div>
+
+      <button type="button" onclick="fetchResultWithAI()" id="aiFetchResultBtn" class="w-full py-2.5 rounded-xl bg-purple-600/20 border border-purple-500/40 text-xs font-bold text-purple-300 flex items-center justify-center gap-2 active:scale-[0.98] transition">
+        <span>✨ Запросить итог у ИИ</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="clearMatchResult()" class="py-3 rounded-xl bg-[#0B0F19] border border-[#25324E] text-xs font-bold text-slate-300">Сбросить</button>
+        <button onclick="saveMatchResult()" class="py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-xs font-bold text-white">Сохранить итог</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST-УВЕДОМЛЕНИЯ -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_MATCHES_KEY = 'ai_match_pulse_matches_v2';
+    const STORAGE_SETTINGS_KEY = 'ai_match_pulse_settings_v2';
+
+    const SPORT_CONFIG = {
+      football:   { label: 'Футбол',     emoji: '⚽', durationMin: 105 },
+      hockey:     { label: 'Хоккей',     emoji: '🏒', durationMin: 150 },
+      basketball: { label: 'Баскетбол',  emoji: '🏀', durationMin: 120 },
+      tennis:     { label: 'Теннис',     emoji: '🎾', durationMin: 120 },
+      esports:    { label: 'Киберспорт', emoji: '🎮', durationMin: 90  },
+      mma:        { label: 'MMA / Бокс', emoji: '🥊', durationMin: 30  },
+      other:      { label: 'Другое',     emoji: '🏆', durationMin: 90  }
+    };
+
+    let matches = [];
+    let settings = {
+      provider: 'gemini',
+      apiKey: '',
+      geminiModel: 'gemini-2.5-flash',
+      useSearch: false,
+      customUrl: 'https://openrouter.ai/api/v1/chat/completions',
+      customModel: 'meta-llama/llama-3.3-70b-instruct:free'
+    };
+    let currentFilter = 'all';
+    let openAccordions = {};
+    let analyzingMatchId = null;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error:   'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info:    'bg-[#131B2E]/95 border-blue-500/50 text-blue-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md animate-slide-up ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 4000);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function formatDateTimeInput(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatReadableDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return 'Не указано';
+      return d.toLocaleString('ru-RU', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function formatCountdown(ms, showDays = true) {
+      if (ms < 0) ms = 0;
+      const totalSec = Math.floor(ms / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (showDays && days > 0) {
+        return `${days}д ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+      }
+      return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+    }
+
+    function getMatchStatus(match, nowMs = Date.now()) {
+      const startMs = new Date(match.startTime).getTime();
+      const durMin = SPORT_CONFIG[match.sport]?.durationMin || 90;
+      const endMs = startMs + durMin * 60 * 1000;
+      if (match.result && match.result.winner) {
+        return { state: 'finished', startMs, endMs };
+      }
+      if (nowMs < startMs) return { state: 'upcoming', startMs, endMs };
+      if (nowMs >= startMs && nowMs < endMs) return { state: 'live', startMs, endMs };
+      return { state: 'finished', startMs, endMs };
+    }
+
+    function pickLabel(pick, match) {
+      if (!pick) return 'Не выбрана';
+      if (pick === '1') return `П1 (${match.team1})`;
+      if (pick === '2') return `П2 (${match.team2})`;
+      if (pick === 'draw') return 'Ничья';
+      return pick;
+    }
+
+    function saveMatches() {
+      try {
+        localStorage.setItem(STORAGE_MATCHES_KEY, JSON.stringify(matches));
+      } catch (e) {
+        showToast('Не удалось сохранить данные в память телефона', 'error');
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+        if (raw) settings = { ...settings, ...JSON.parse(raw) };
+      } catch (e) {}
+      document.getElementById('apiProviderSelect').value = settings.provider;
+      document.getElementById('apiKeyInput').value = settings.apiKey;
+      const select = document.getElementById('geminiModelSelect');
+      if (settings.geminiModel && ![...select.options].some(o => o.value === settings.geminiModel)) {
+        const opt = document.createElement('option');
+        opt.value = settings.geminiModel;
+        opt.textContent = settings.geminiModel;
+        select.prepend(opt);
+      }
+      select.value = settings.geminiModel;
+      document.getElementById('useSearchCheckbox').checked = !!settings.useSearch;
+      document.getElementById('customUrlInput').value = settings.customUrl;
+      document.getElementById('customModelInput').value = settings.customModel;
+      onProviderChange();
+      updateHeaderApiBadge();
+    }
+
+    function saveSettings() {
+      settings.provider = document.getElementById('apiProviderSelect').value;
+      settings.apiKey = document.getElementById('apiKeyInput').value.trim();
+      settings.geminiModel = document.getElementById('geminiModelSelect').value;
+      settings.useSearch = document.getElementById('useSearchCheckbox').checked;
+      settings.customUrl = document.getElementById('customUrlInput').value.trim();
+      settings.customModel = document.getElementById('customModelInput').value.trim();
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+      updateHeaderApiBadge();
+      showToast('Настройки ИИ сохранены', 'success');
+    }
+
+    // Проверка ключа и загрузка списка живых моделей напрямую от Google
+    async function checkAndLoadGeminiModels() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      const info = document.getElementById('modelCheckResult');
+      const btn = document.getElementById('checkModelsBtn');
+      if (!key) {
+        info.className = 'text-[11px] rounded-xl p-2.5 border leading-relaxed bg-rose-950/60 border-rose-500/40 text-rose-200';
+        info.textContent = 'Сначала вставьте API-ключ в поле выше.';
+        info.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Проверяю ключ...';
+      info.classList.add('hidden');
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Ошибка ${res.status}`);
+        }
+        const liveModels = (data.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, ''))
+          .filter(name => name.includes('gemini'));
+
+        if (!liveModels.length) {
+          throw new Error('Google вернул пустой список моделей для этого ключа.');
+        }
+
+        // Сортируем так, чтобы свежие flash-модели были первыми
+        liveModels.sort((a, b) => {
+          const score = n => (n.includes('flash') ? 0 : 10) + (n.includes('2.5') ? 0 : n.includes('2.0') ? 2 : 5);
+          return score(a) - score(b);
+        });
+
+        const select = document.getElementById('geminiModelSelect');
+        select.innerHTML = '';
+        liveModels.forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          select.appendChild(opt);
+        });
+
+        settings.apiKey = key;
+        settings.geminiModel = liveModels[0];
+        select.value = liveModels[0];
+        localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+        updateHeaderApiBadge();
+
+        info.className = 'text-[11px] rounded-xl p-2.5 border leading-relaxed bg-emerald-950/60 border-emerald-500/40 text-emerald-200';
+        info.textContent = `✓ Ключ рабочий! Загружено ${liveModels.length} моделей. Автоматически выбрана: ${liveModels[0]}. Нажмите «Сохранить настройки» и анализируйте матч.`;
+        info.classList.remove('hidden');
+        showToast(`Выбрана рабочая модель: ${liveModels[0]}`, 'success');
+      } catch (e) {
+        info.className = 'text-[11px] rounded-xl p-2.5 border leading-relaxed bg-rose-950/60 border-rose-500/40 text-rose-200';
+        info.textContent = `Не удалось проверить ключ: ${e.message}`;
+        info.classList.remove('hidden');
+        showToast('Ошибка проверки ключа Gemini', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔍 Проверить ключ и загрузить живые модели';
+      }
+    }
+
+    function onProviderChange() {
+      const p = document.getElementById('apiProviderSelect').value;
+      document.getElementById('geminiOptionsBlock').classList.toggle('hidden', p !== 'gemini');
+      document.getElementById('openaiCompatBlock').classList.toggle('hidden', p === 'gemini');
+    }
+
+    function updateHeaderApiBadge() {
+      const dot = document.getElementById('headerApiDot');
+      const label = document.getElementById('headerApiLabel');
+      const names = { gemini: 'Gemini', openrouter: 'OpenRouter', groq: 'Groq', custom: 'Custom AI' };
+      if (settings.apiKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.textContent = names[settings.provider] || 'AI Готов';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Демо / ' + (names[settings.provider] || 'AI');
+      }
+    }
+
+    function loadDemoMatches(force = false) {
+      const now = Date.now();
+      const upcomingTime = new Date(now + 3 * 60 * 60 * 1000);
+      const liveTime = new Date(now - 38 * 60 * 1000);
+      const finishedTime = new Date(now - 5 * 60 * 60 * 1000);
+
+      const demo = [
+        {
+          id: 'demo-upcoming',
+          sport: 'football',
+          team1: 'Реал Мадрид',
+          team2: 'Барселона',
+          startTime: upcomingTime.toISOString(),
+          userBet: { pick: '1', odds: '1.92', amount: '2000' },
+          analysis: {
+            win1_percent: 48,
+            draw_percent: 25,
+            win2_percent: 27,
+            stats_summary: 'Реал выиграл 4 из последних 5 домашних матчей (в среднем 2.3 гола за игру). Барселона показывает высокую результативность, но пропускала в 3 последних выездных встречах.',
+            news_factors: 'Обе команды подходят к матчу в боевом составе. У гостей под вопросом участие одного из основных центральных защитников.',
+            betting_trends: 'Линия открылась с коэффициента 2.05 на П1 и просела до 1.92 на фоне новостей о составе и домашней серии.',
+            verdict: 'Небольшое статистическое преимущество на стороне хозяев поля за счёт домашней формы.',
+            recommended_pick: '1',
+            confidence: 'Средний',
+            analyzedAt: new Date().toISOString(),
+            isDemo: true
+          },
+          result: null
+        },
+        {
+          id: 'demo-live',
+          sport: 'basketball',
+          team1: 'ЦСКА',
+          team2: 'Зенит',
+          startTime: liveTime.toISOString(),
+          userBet: { pick: '1', odds: '1.75', amount: '1000' },
+          analysis: {
+            win1_percent: 56,
+            draw_percent: 0,
+            win2_percent: 44,
+            stats_summary: 'ЦСКА контролирует подбор и реализует 41% трёхочковых в последних играх. Зенит силён в защите, но часто теряет мяч под прессингом.',
+            news_factors: 'Лидеры обеих команд в стартовой пятёрке, ротация проходит без потерь.',
+            betting_trends: 'До старта матча большинство ставок (64%) ушло на победу хозяев.',
+            verdict: 'Выше шансы у ЦСКА за счёт более глубокой скамейки запасных.',
+            recommended_pick: '1',
+            confidence: 'Средний',
+            analyzedAt: new Date(now - 50 * 60 * 1000).toISOString(),
+            isDemo: true
+          },
+          result: null
+        },
+        {
+          id: 'demo-finished',
+          sport: 'hockey',
+          team1: 'Ак Барс',
+          team2: 'Салават Юлаев',
+          startTime: finishedTime.toISOString(),
+          userBet: { pick: '1', odds: '2.10', amount: '1500' },
+          analysis: {
+            win1_percent: 46,
+            draw_percent: 24,
+            win2_percent: 30,
+            stats_summary: 'В последних 5 дерби преимущество было у хозяев льда (3 победы против 2). Надёжная игра в меньшинстве.',
+            news_factors: 'Вратарь Ак Барса в отличной форме — 93.8% отражённых бросков за последние 3 игры.',
+            betting_trends: 'Около 62% объёма ставок пришлось на победу хозяев.',
+            verdict: 'Ожидается плотный матч с перевесом Ак Барса.',
+            recommended_pick: '1',
+            confidence: 'Высокий',
+            analyzedAt: new Date(now - 6 * 60 * 60 * 1000).toISOString(),
+            isDemo: true
+          },
+          result: { winner: '1', score: '3:1', recordedAt: new Date(now - 60 * 60 * 1000).toISOString() }
+        }
+      ];
+
+      matches = demo;
+      saveMatches();
+      if (force) {
+        renderMatches();
+        showToast('Загружены 3 демонстрационных матча (Ожидается, LIVE, Завершён)', 'info');
+      }
+    }
+
+    function clearAllMatches() {
+      matches = [];
+      saveMatches();
+      renderMatches();
+      showToast('Все матчи удалены', 'info');
+    }
+
+    function switchTab(tab) {
+      ['matches', 'add', 'history', 'settings'].forEach(name => {
+        document.getElementById(`tab-${name}`).classList.toggle('hidden', name !== tab);
+        const navBtn = document.getElementById(`nav-${name}`);
+        if (name === tab) {
+          navBtn.classList.add('text-blue-400');
+          navBtn.classList.remove('text-slate-400');
+        } else {
+          navBtn.classList.remove('text-blue-400');
+          navBtn.classList.add('text-slate-400');
+        }
+      });
+      if (tab === 'history') {
+        renderHistory();
+        updateNotifStatusText();
+      }
+      if (tab === 'add' && !document.getElementById('editMatchId').value && !document.getElementById('startTimeInput').value) {
+        const def = new Date(Date.now() + 2 * 60 * 60 * 1000);
+        document.getElementById('startTimeInput').value = formatDateTimeInput(def);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === f;
+        btn.className = active
+          ? 'filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition'
+          : 'filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#131B2E] border border-[#1E2942] text-slate-300 transition';
+      });
+      renderMatches();
+    }
+
+    function selectFormBet(val) {
+      document.getElementById('userBetPick').value = val;
+      document.querySelectorAll('.bet-pick-btn').forEach(btn => {
+        const active = btn.dataset.pick === val;
+        btn.className = active
+          ? 'bet-pick-btn py-2.5 rounded-xl text-xs font-bold border border-blue-500 bg-blue-600/20 text-blue-300'
+          : 'bet-pick-btn py-2.5 rounded-xl text-xs font-bold border border-[#25324E] bg-[#0B0F19] text-slate-300';
+      });
+    }
+
+    function resetForm() {
+      document.getElementById('matchForm').reset();
+      document.getElementById('editMatchId').value = '';
+      document.getElementById('formTitle').textContent = 'Новый матч';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      selectFormBet('');
+      const def = new Date(Date.now() + 2 * 60 * 60 * 1000);
+      document.getElementById('startTimeInput').value = formatDateTimeInput(def);
+    }
+
+    function handleSaveMatch(e) {
+      e.preventDefault();
+      const id = document.getElementById('editMatchId').value;
+      const sport = document.getElementById('sportSelect').value;
+      const team1 = document.getElementById('team1Input').value.trim();
+      const team2 = document.getElementById('team2Input').value.trim();
+      const startVal = document.getElementById('startTimeInput').value;
+      const pick = document.getElementById('userBetPick').value;
+      const odds = document.getElementById('betOddsInput').value.trim();
+      const amount = document.getElementById('betAmountInput').value.trim();
+
+      if (!team1 || !team2 || !startVal) {
+        showToast('Заполните обе команды и время начала', 'error');
+        return;
+      }
+
+      const startIso = new Date(startVal).toISOString();
+
+      if (id) {
+        const idx = matches.findIndex(m => m.id === id);
+        if (idx !== -1) {
+          matches[idx] = {
+            ...matches[idx],
+            sport, team1, team2,
+            startTime: startIso,
+            userBet: { pick, odds, amount }
+          };
+          showToast('Матч обновлён', 'success');
+        }
+      } else {
+        matches.unshift({
+          id: 'm-' + Date.now(),
+          sport, team1, team2,
+          startTime: startIso,
+          userBet: { pick, odds, amount },
+          analysis: null,
+          result: null
+        });
+        showToast('Матч добавлен в трекер', 'success');
+      }
+
+      saveMatches();
+      resetForm();
+      renderMatches();
+      switchTab('matches');
+    }
+
+    function editMatch(id) {
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('editMatchId').value = m.id;
+      document.getElementById('formTitle').textContent = 'Редактировать матч';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('sportSelect').value = m.sport;
+      document.getElementById('team1Input').value = m.team1;
+      document.getElementById('team2Input').value = m.team2;
+      document.getElementById('startTimeInput').value = formatDateTimeInput(new Date(m.startTime));
+      selectFormBet(m.userBet?.pick || '');
+      document.getElementById('betOddsInput').value = m.userBet?.odds || '';
+      document.getElementById('betAmountInput').value = m.userBet?.amount || '';
+      switchTab('add');
+    }
+
+    function deleteMatch(id) {
+      matches = matches.filter(x => x.id !== id);
+      saveMatches();
+      renderMatches();
+      showToast('Матч удалён', 'info');
+    }
+
+    function setQuickBet(id, pick) {
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+      const current = m.userBet?.pick || '';
+      const next = current === pick ? '' : pick;
+      m.userBet = { ...(m.userBet || {}), pick: next };
+      saveMatches();
+      renderMatches();
+      showToast(next ? `Ваша ставка: ${pickLabel(next, m)}` : 'Ставка снята', 'info');
+    }
+
+    function applyAiPickAsBet(id) {
+      const m = matches.find(x => x.id === id);
+      if (!m || !m.analysis?.recommended_pick) return;
+      m.userBet = { ...(m.userBet || {}), pick: m.analysis.recommended_pick };
+      saveMatches();
+      renderMatches();
+      showToast(`Ставка установлена: ${pickLabel(m.userBet.pick, m)}`, 'success');
+    }
+
+    function toggleAccordion(key) {
+      openAccordions[key] = !openAccordions[key];
+      renderMatches();
+    }
+
+    function openResultModal(id) {
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('resultMatchId').value = m.id;
+      document.getElementById('resultModalTeams').textContent = `${m.team1} — ${m.team2}`;
+      document.getElementById('resBtn1').textContent = `П1: ${m.team1}`;
+      document.getElementById('resBtn2').textContent = `П2: ${m.team2}`;
+      document.getElementById('resultScoreInput').value = m.result?.score || '';
+      selectResultWinner(m.result?.winner || '');
+      document.getElementById('resultModal').classList.remove('hidden');
+    }
+
+    function closeResultModal() {
+      document.getElementById('resultModal').classList.add('hidden');
+    }
+
+    function selectResultWinner(val) {
+      document.getElementById('selectedResultWinner').value = val;
+      const map = { '1': 'resBtn1', 'draw': 'resBtnDraw', '2': 'resBtn2' };
+      Object.entries(map).forEach(([k, btnId]) => {
+        const el = document.getElementById(btnId);
+        if (k === val) {
+          el.className = 'res-winner-btn py-3 px-2 rounded-xl border border-emerald-500 bg-emerald-500/20 text-xs font-bold text-emerald-300 transition';
+        } else {
+          el.className = 'res-winner-btn py-3 px-2 rounded-xl border border-[#25324E] bg-[#0B0F19] text-xs font-bold text-slate-200 transition';
+        }
+      });
+    }
+
+    function saveMatchResult() {
+      const id = document.getElementById('resultMatchId').value;
+      const winner = document.getElementById('selectedResultWinner').value;
+      const score = document.getElementById('resultScoreInput').value.trim();
+      if (!winner) {
+        showToast('Выберите победителя матча', 'error');
+        return;
+      }
+      const m = matches.find(x => x.id === id);
+      if (m) {
+        m.result = { winner, score, recordedAt: new Date().toISOString() };
+        saveMatches();
+        renderMatches();
+        closeResultModal();
+        if (m.userBet?.pick) {
+          const won = m.userBet.pick === winner;
+          showToast(won ? 'Ставка сработала ✓ (Выигрыш)' : 'Ставка не сработала ✗ (Проигрыш)', won ? 'success' : 'error');
+        } else {
+          showToast('Итог матча сохранён', 'success');
+        }
+      }
+    }
+
+    function clearMatchResult() {
+      const id = document.getElementById('resultMatchId').value;
+      const m = matches.find(x => x.id === id);
+      if (m) {
+        m.result = null;
+        saveMatches();
+        renderMatches();
+      }
+      closeResultModal();
+      showToast('Итог матча сброшен', 'info');
+    }
+
+    async function callAI(prompt) {
+      if (!settings.apiKey) {
+        throw new Error('NO_KEY');
+      }
+
+      if (settings.provider === 'gemini') {
+        const model = (settings.geminiModel || 'gemini-2.5-flash').replace(/^models\//, '');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+        const body = {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3 }
+        };
+        if (settings.useSearch) {
+          body.tools = [{ google_search: {} }];
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Ошибка Gemini (${res.status}): ${errText.slice(0, 120)}`);
+        }
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || '';
+      } else {
+        const res = await fetch(settings.customUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${settings.apiKey}`
+          },
+          body: JSON.stringify({
+            model: settings.customModel,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.3
+          })
+        });
+        if (!res.ok) {
+          throw new Error(`Ошибка API (${res.status})`);
+        }
+        const data = await res.json();
+        return data?.choices?.[0]?.message?.content || '';
+      }
+    }
+
+    function extractJson(text) {
+      const cleaned = text.replace(/```json|```/gi, '').trim();
+      const first = cleaned.indexOf('{');
+      const last = cleaned.lastIndexOf('}');
+      if (first === -1 || last === -1) throw new Error('ИИ вернул ответ не в формате JSON');
+      return JSON.parse(cleaned.slice(first, last + 1));
+    }
+
+    async function analyzeMatch(id) {
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+
+      if (!settings.apiKey) {
+        showToast('API-ключ не указан. Нажмите «Демо-анализ» на карточке или добавьте ключ в Настройках ИИ.', 'info');
+        return;
+      }
+
+      analyzingMatchId = id;
+      renderMatches();
+
+      const sportName = SPORT_CONFIG[m.sport]?.label || 'Спорт';
+      const prompt = `Ты — спортивный аналитик. Проанализируй предстоящий матч (${sportName}): "${m.team1}" против "${m.team2}", дата/время начала: ${formatReadableDate(m.startTime)}.
+Изучи: последние игры каждой команды, историю личных встреч, количество побед/поражений, свежие новости/травмы/составы и текущие ставки/коэффициенты.
+Верни СТРОГО валидный JSON без лишнего текста:
+{
+  "win1_percent": число от 0 до 100,
+  "draw_percent": число от 0 до 100,
+  "win2_percent": число от 0 до 100,
+  "stats_summary": "краткая статистика побед/поражений и формы на русском (2-3 предложения)",
+  "news_factors": "ключевые новости, травмы, мотивация на русском (2-3 предложения)",
+  "betting_trends": "обзор коэффициентов и движения линии ставок на русском (1-2 предложения)",
+  "verdict": "итоговый вывод на русском (1-2 предложения)",
+  "recommended_pick": "1" или "draw" или "2",
+  "confidence": "Низкий" или "Средний" или "Высокий"
+}
+Сумма win1_percent + draw_percent + win2_percent должна быть равна 100.`;
+
+      try {
+        const raw = await callAI(prompt);
+        const parsed = extractJson(raw);
+        let w1 = Math.max(0, Number(parsed.win1_percent) || 34);
+        let dr = Math.max(0, Number(parsed.draw_percent) || 33);
+        let w2 = Math.max(0, Number(parsed.win2_percent) || 33);
+        const sum = w1 + dr + w2 || 100;
+        w1 = Math.round((w1 / sum) * 100);
+        dr = Math.round((dr / sum) * 100);
+        w2 = Math.max(0, 100 - w1 - dr);
+
+        m.analysis = {
+          win1_percent: w1,
+          draw_percent: dr,
+          win2_percent: w2,
+          stats_summary: parsed.stats_summary || 'Нет данных',
+          news_factors: parsed.news_factors || 'Нет данных',
+          betting_trends: parsed.betting_trends || 'Нет данных',
+          verdict: parsed.verdict || 'Нет данных',
+          recommended_pick: ['1', 'draw', '2'].includes(parsed.recommended_pick) ? parsed.recommended_pick : '1',
+          confidence: parsed.confidence || 'Средний',
+          analyzedAt: new Date().toISOString(),
+          isDemo: false
+        };
+        saveMatches();
+        showToast('ИИ-анализ успешно завершён!', 'success');
+      } catch (err) {
+        showToast(err.message === 'NO_KEY' ? 'Укажите API-ключ в Настройках ИИ' : err.message, 'error');
+      } finally {
+        analyzingMatchId = null;
+        renderMatches();
+      }
+    }
+
+    function runDemoAnalysis(id) {
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+      const w1 = 38 + Math.floor(Math.random() * 24);
+      const dr = m.sport === 'tennis' || m.sport === 'mma' ? 0 : 18 + Math.floor(Math.random() * 14);
+      const w2 = Math.max(5, 100 - w1 - dr);
+      const rec = w1 >= w2 && w1 >= dr ? '1' : (w2 >= w1 && w2 >= dr ? '2' : 'draw');
+
+      m.analysis = {
+        win1_percent: w1,
+        draw_percent: dr,
+        win2_percent: w2,
+        stats_summary: `${m.team1} и ${m.team2} показывают конкурентную игру в последних 5 матчах. (Демо-данные для проверки интерфейса — подключите Gemini API для реального разбора.)`,
+        news_factors: 'Существенных кадровых потерь в демо-сценарии не зафиксировано. Обе стороны мотивированы на результат.',
+        betting_trends: 'Коэффициенты стабильны с лёгким уклоном в сторону фаворита по модели вероятностей.',
+        verdict: `По демо-модели наиболее вероятный исход — ${rec === '1' ? m.team1 : rec === '2' ? m.team2 : 'Ничья'}.`,
+        recommended_pick: rec,
+        confidence: 'Средний',
+        analyzedAt: new Date().toISOString(),
+        isDemo: true
+      };
+      saveMatches();
+      renderMatches();
+      showToast('Демо-анализ готов!', 'info');
+    }
+
+    async function fetchResultWithAI() {
+      const id = document.getElementById('resultMatchId').value;
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+      if (!settings.apiKey) {
+        showToast('Для авто-поиска итога укажите API-ключ в Настройках ИИ', 'info');
+        return;
+      }
+      const btn = document.getElementById('aiFetchResultBtn');
+      btn.textContent = '⏳ Ищу результат матча...';
+      btn.disabled = true;
+
+      const prompt = `Найди фактический итоговый результат матча (${SPORT_CONFIG[m.sport]?.label || 'Спорт'}): "${m.team1}" против "${m.team2}", дата: ${formatReadableDate(m.startTime)}.
+Верни СТРОГО JSON:
+{"winner": "1" или "draw" или "2" или "unknown", "score": "например 2:1 или пустая строка"}`;
+
+      try {
+        const raw = await callAI(prompt);
+        const parsed = extractJson(raw);
+        if (['1', 'draw', '2'].includes(parsed.winner)) {
+          selectResultWinner(parsed.winner);
+          if (parsed.score) document.getElementById('resultScoreInput').value = parsed.score;
+          showToast('ИИ нашёл результат! Нажмите «Сохранить итог».', 'success');
+        } else {
+          showToast('ИИ не смог точно подтвердить итог. Выберите вручную.', 'info');
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        btn.textContent = '✨ Запросить итог у ИИ';
+        btn.disabled = false;
+      }
+    }
+
+    function updateStats() {
+      const total = matches.length;
+      const finishedWithResult = matches.filter(m => m.result && m.result.winner).length;
+      const evaluatedBets = matches.filter(m => m.result?.winner && m.userBet?.pick);
+      const wonBets = evaluatedBets.filter(m => m.result.winner === m.userBet.pick).length;
+      const lostBets = evaluatedBets.length - wonBets;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statFinished').textContent = finishedWithResult;
+      document.getElementById('statWon').textContent = wonBets;
+      document.getElementById('statLost').textContent = lostBets;
+    }
+
+    function renderMatches() {
+      updateStats();
+      const now = Date.now();
+      const list = document.getElementById('matchesList');
+      const empty = document.getElementById('emptyState');
+
+      const filtered = matches.filter(m => {
+        const st = getMatchStatus(m, now).state;
+        return currentFilter === 'all' || st === currentFilter;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = filtered.map(m => {
+        const sp = SPORT_CONFIG[m.sport] || SPORT_CONFIG.other;
+        const { state, startMs, endMs } = getMatchStatus(m, now);
+
+        let statusBadge = '';
+        let timerText = '';
+        if (state === 'upcoming') {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">ОЖИДАЕТСЯ</span>`;
+          timerText = `До начала: ${formatCountdown(startMs - now, true)}`;
+        } else if (state === 'live') {
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live"></span>LIVE</span>`;
+          timerText = `До конца: ${formatCountdown(endMs - now, false)}`;
+        } else {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700/60 text-slate-300 border border-slate-600/40">ЗАВЕРШЁН</span>`;
+          timerText = `Начался: ${formatReadableDate(m.startTime)}`;
+        }
+
+        let resultHtml = '';
+        if (m.result && m.result.winner) {
+          const winnerName = m.result.winner === '1' ? m.team1 : (m.result.winner === '2' ? m.team2 : 'Ничья');
+          let betOutcomeHtml = '';
+          if (m.userBet?.pick) {
+            const won = m.userBet.pick === m.result.winner;
+            betOutcomeHtml = won
+              ? `<div class="mt-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold text-center tracking-wide">СТАВКА СРАБОТАЛА ✓ (ВЫИГРЫШ)</div>`
+              : `<div class="mt-2 px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 text-xs font-extrabold text-center tracking-wide">СТАВКА НЕ СРАБОТАЛА ✗ (ПРОИГРЫШ)</div>`;
+          }
+          resultHtml = `
+            <div class="bg-[#0B0F19] border border-[#25324E] rounded-xl p-3 mt-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Итог матча</p>
+                  <p class="text-sm font-bold text-white mt-0.5">Победил: <span class="text-emerald-300">${escapeHtml(winnerName)}</span></p>
+                </div>
+                ${m.result.score ? `<div class="px-2.5 py-1 rounded-lg bg-[#131B2E] border border-[#25324E] text-sm font-extrabold text-white tabular-nums">${escapeHtml(m.result.score)}</div>` : ''}
+              </div>
+              ${betOutcomeHtml}
+            </div>
+          `;
+        } else if (state === 'finished') {
+          resultHtml = `
+            <div class="bg-[#0B0F19] border border-dashed border-amber-500/40 rounded-xl p-3 mt-3 flex items-center justify-between gap-2">
+              <p class="text-[11px] font-semibold text-amber-300">Матч завершён. Укажите итог, чтобы проверить ставку.</p>
+              <button onclick="openResultModal('${m.id}')" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[11px] font-bold text-amber-200 active:scale-95 transition">Указать</button>
+            </div>
+          `;
+        }
+
+        const currentPick = m.userBet?.pick || '';
+        const quickBetHtml = `
+          <div class="mt-2.5 pt-2.5 border-t border-[#1E2942]/70">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Ваша ставка:</span>
+              ${(m.userBet?.odds || m.userBet?.amount) ? `<span class="text-[10px] text-slate-400 tabular-nums">${m.userBet.odds ? `Кф ${escapeHtml(m.userBet.odds)}` : ''}${m.userBet.odds && m.userBet.amount ? ' · ' : ''}${m.userBet.amount ? escapeHtml(m.userBet.amount) : ''}</span>` : ''}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="setQuickBet('${m.id}','1')" class="py-1.5 px-1 rounded-lg text-[11px] font-bold border transition ${currentPick === '1' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'bg-[#0B0F19] border-[#25324E] text-slate-300'}">Ставлю на П1</button>
+              <button type="button" onclick="setQuickBet('${m.id}','draw')" class="py-1.5 px-1 rounded-lg text-[11px] font-bold border transition ${currentPick === 'draw' ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-[#0B0F19] border-[#25324E] text-slate-300'}">Ничья</button>
+              <button type="button" onclick="setQuickBet('${m.id}','2')" class="py-1.5 px-1 rounded-lg text-[11px] font-bold border transition ${currentPick === '2' ? 'bg-red-500/20 border-red-500 text-red-400' : 'bg-[#0B0F19] border-[#25324E] text-slate-300'}">Ставлю на П2</button>
+            </div>
+          </div>
+        `;
+
+        let analysisHtml = '';
+        if (m.analysis) {
+          const a = m.analysis;
+          const accItems = [
+            { key: 'stats', title: '📊 Статистика', text: a.stats_summary },
+            { key: 'news', title: '📰 Новости', text: a.news_factors },
+            { key: 'bets', title: '💹 Линия ставок', text: a.betting_trends },
+            { key: 'verdict', title: '🧠 Вывод ИИ', text: `${a.verdict} (Уверенность: ${a.confidence || 'Средний'})` }
+          ];
+          analysisHtml = `
+            <div class="mt-3 pt-3 border-t border-[#1E2942] space-y-2.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-300">Вероятности ИИ ${a.isDemo ? '<span class="text-amber-400">(Демо)</span>' : ''}</span>
+                <span class="text-slate-500">${formatReadableDate(a.analyzedAt)}</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-[11px] font-bold tabular-nums">
+                  <span class="text-emerald-400">П1: ${a.win1_percent}%</span>
+                  ${a.draw_percent > 0 ? `<span class="text-amber-400">Ничья: ${a.draw_percent}%</span>` : ''}
+                  <span class="text-rose-400">П2: ${a.win2_percent}%</span>
+                </div>
+                <div class="w-full h-3 rounded-full overflow-hidden flex bg-[#0B0F19]">
+                  <div class="prob-bar h-full bg-emerald-500" style="width:${a.win1_percent}%"></div>
+                  ${a.draw_percent > 0 ? `<div class="prob-bar h-full bg-amber-400" style="width:${a.draw_percent}%"></div>` : ''}
+                  <div class="prob-bar h-full bg-red-500" style="width:${a.win2_percent}%"></div>
+                </div>
+              </div>
+
+              ${(!m.userBet?.pick && a.recommended_pick) ? `
+                <button onclick="applyAiPickAsBet('${m.id}')" class="w-full py-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-[11px] font-bold text-blue-300 active:scale-[0.98] transition">
+                  Подставить прогноз ИИ как ставку: ${escapeHtml(pickLabel(a.recommended_pick, m))}
+                </button>
+              ` : ''}
+
+              <div class="space-y-1.5">
+                ${accItems.map(it => {
+                  const fullKey = `${m.id}_${it.key}`;
+                  const isOpen = !!openAccordions[fullKey];
+                  return `
+                    <div class="bg-[#0B0F19] border border-[#1E2942] rounded-xl overflow-hidden">
+                      <button onclick="toggleAccordion('${fullKey}')" class="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-slate-200">
+                        <span>${it.title}</span>
+                        <span class="text-slate-400 text-[10px]">${isOpen ? '▲' : '▼'}</span>
+                      </button>
+                      ${isOpen ? `<div class="px-3 pb-2.5 text-xs text-slate-300 leading-relaxed border-t border-[#1E2942]/70 pt-2">${escapeHtml(it.text)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        const isAnalyzing = analyzingMatchId === m.id;
+
+        return `
+          <article class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-4 shadow-lg">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sm">${sp.emoji}</span>
+                <span class="text-[11px] font-semibold text-slate-400 truncate">${sp.label}</span>
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="editMatch('${m.id}')" title="Редактировать" class="p-1.5 rounded-lg text-slate-400 hover:text-white active:bg-slate-800">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button onclick="deleteMatch('${m.id}')" title="Удалить" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 active:bg-slate-800">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-sm font-extrabold text-white flex-1 text-left">${escapeHtml(m.team1)}</p>
+              <span class="text-[11px] font-bold text-slate-500 px-1.5">VS</span>
+              <p class="text-sm font-extrabold text-white flex-1 text-right">${escapeHtml(m.team2)}</p>
+            </div>
+
+            <div class="mt-2 flex items-center justify-between text-xs">
+              <span class="font-semibold tabular-nums ${state === 'live' ? 'text-emerald-400' : state === 'upcoming' ? 'text-blue-300' : 'text-slate-400'}" data-timer-id="${m.id}">
+                ${timerText}
+              </span>
+              <span class="text-[11px] text-slate-500 tabular-nums">${formatReadableDate(m.startTime)}</span>
+            </div>
+
+            ${quickBetHtml}
+            ${resultHtml}
+            ${analysisHtml}
+
+            <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-[#1E2942]">
+              <button onclick="analyzeMatch('${m.id}')" ${isAnalyzing ? 'disabled' : ''} class="py-2.5 px-2 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-[11px] font-bold text-white active:scale-[0.98] transition disabled:opacity-60">
+                ${isAnalyzing ? '⏳ Анализ...' : '✨ Анализировать ИИ'}
+              </button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="runDemoAnalysis('${m.id}')" class="py-2.5 px-1 rounded-xl bg-[#0B0F19] border border-[#25324E] text-[10px] font-bold text-blue-300 active:scale-[0.98] transition">Демо-анализ</button>
+                <button onclick="openResultModal('${m.id}')" class="py-2.5 px-1 rounded-xl bg-[#0B0F19] border border-[#25324E] text-[10px] font-bold text-emerald-300 active:scale-[0.98] transition">Итог</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function tickTimers() {
+      const now = Date.now();
+      let needFullRender = false;
+      matches.forEach(m => {
+        const el = document.querySelector(`[data-timer-id="${m.id}"]`);
+        if (!el) return;
+        const { state, startMs, endMs } = getMatchStatus(m, now);
+        if (state === 'upcoming') {
+          el.textContent = `До начала: ${formatCountdown(startMs - now, true)}`;
+        } else if (state === 'live') {
+          el.textContent = `До конца: ${formatCountdown(endMs - now, false)}`;
+        } else {
+          if (el.textContent.startsWith('До конца')) needFullRender = true;
+        }
+      });
+      if (needFullRender) renderMatches();
+      checkUpcomingNotifications(now);
+    }
+
+    const STORAGE_NOTIFIED_KEY = 'ai_match_pulse_notified_v1';
+    let notifiedMatchIds = new Set();
+
+    function loadNotifiedIds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_NOTIFIED_KEY);
+        if (raw) notifiedMatchIds = new Set(JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    function saveNotifiedIds() {
+      try {
+        localStorage.setItem(STORAGE_NOTIFIED_KEY, JSON.stringify([...notifiedMatchIds]));
+      } catch (e) {}
+    }
+
+    function updateNotifStatusText() {
+      const el = document.getElementById('notifStatusText');
+      if (!el) return;
+      if (!('Notification' in window)) {
+        el.textContent = 'Браузер не поддерживает системные уведомления (работают Toast).';
+      } else if (Notification.permission === 'granted') {
+        el.textContent = 'Включены ✓ Напомним за 1 час до матча.';
+      } else if (Notification.permission === 'denied') {
+        el.textContent = 'Заблокированы в браузере (будут всплывающие уведомления внутри).';
+      } else {
+        el.textContent = 'Нажмите «Включить», чтобы разрешить напоминания.';
+      }
+    }
+
+    async function enableMatchNotifications() {
+      if (!('Notification' in window)) {
+        showToast('В этом браузере включены внутренние уведомления за 1 час', 'info');
+        updateNotifStatusText();
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotifStatusText();
+        if (perm === 'granted') {
+          showToast('Уведомления за 1 час до матча включены!', 'success');
+        } else {
+          showToast('Разрешение не выдано — будут показаны уведомления внутри приложения', 'info');
+        }
+      } catch (e) {
+        showToast('Не удалось запросить разрешение на уведомления', 'error');
+      }
+    }
+
+    function checkUpcomingNotifications(now = Date.now()) {
+      const ONE_HOUR_MS = 60 * 60 * 1000;
+      let updated = false;
+      matches.forEach(m => {
+        if (m.result?.winner || notifiedMatchIds.has(m.id)) return;
+        const startMs = new Date(m.startTime).getTime();
+        const diff = startMs - now;
+        if (diff > 0 && diff <= ONE_HOUR_MS) {
+          notifiedMatchIds.add(m.id);
+          updated = true;
+          const minsLeft = Math.max(1, Math.round(diff / 60000));
+          const msg = `Через ~${minsLeft} мин начнётся: ${m.team1} — ${m.team2}`;
+          showToast(`⏰ ${msg}`, 'info');
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try {
+              new Notification('AI Match Pulse — Скоро матч!', { body: msg });
+            } catch (e) {}
+          }
+        }
+      });
+      if (updated) saveNotifiedIds();
+    }
+
+    function renderHistory() {
+      const finished = matches
+        .filter(m => m.result && m.result.winner)
+        .sort((a, b) => new Date(b.result.recordedAt || b.startTime) - new Date(a.result.recordedAt || a.startTime));
+
+      const evaluated = finished.filter(m => m.userBet?.pick);
+      const won = evaluated.filter(m => m.userBet.pick === m.result.winner);
+      const lost = evaluated.length - won.length;
+      const winrate = evaluated.length ? Math.round((won.length / evaluated.length) * 100) : 0;
+
+      let totalStaked = 0;
+      let netProfit = 0;
+      evaluated.forEach(m => {
+        const amt = parseFloat(String(m.userBet.amount || '0').replace(',', '.')) || 0;
+        const odds = parseFloat(String(m.userBet.odds || '0').replace(',', '.')) || 0;
+        totalStaked += amt;
+        if (m.userBet.pick === m.result.winner) {
+          netProfit += odds > 1 ? amt * (odds - 1) : 0;
+        } else {
+          netProfit -= amt;
+        }
+      });
+
+      document.getElementById('histWinrateBadge').textContent = `Винрейт: ${winrate}%`;
+      document.getElementById('histTotalBets').textContent = evaluated.length;
+      document.getElementById('histWonBets').textContent = won.length;
+      document.getElementById('histLostBets').textContent = lost;
+      document.getElementById('histTotalStaked').textContent = Math.round(totalStaked).toLocaleString('ru-RU');
+      const profitEl = document.getElementById('histNetProfit');
+      const roundedProfit = Math.round(netProfit);
+      profitEl.textContent = (roundedProfit > 0 ? '+' : '') + roundedProfit.toLocaleString('ru-RU');
+      profitEl.className = `text-sm font-extrabold mt-0.5 tabular-nums ${roundedProfit > 0 ? 'text-emerald-400' : roundedProfit < 0 ? 'text-red-400' : 'text-slate-200'}`;
+
+      const list = document.getElementById('historyList');
+      if (finished.length === 0) {
+        list.innerHTML = `<div class="bg-[#131B2E] border border-dashed border-[#2A395B] rounded-2xl p-6 text-center text-xs text-slate-400">Завершённых матчей с указанным итогом пока нет.</div>`;
+        return;
+      }
+
+      list.innerHTML = finished.map(m => {
+        const winnerName = m.result.winner === '1' ? m.team1 : (m.result.winner === '2' ? m.team2 : 'Ничья');
+        const hasBet = !!m.userBet?.pick;
+        const isWin = hasBet && m.userBet.pick === m.result.winner;
+        const badge = hasBet
+          ? (isWin
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">ВЫИГРЫШ ✓</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">ПРОИГРЫШ ✗</span>`)
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700/50 text-slate-300">Без ставки</span>`;
+
+        return `
+          <div class="bg-[#131B2E] border border-[#1E2942] rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">${formatReadableDate(m.startTime)}</span>
+              ${badge}
+            </div>
+            <p class="text-sm font-bold text-white">${escapeHtml(m.team1)} — ${escapeHtml(m.team2)}</p>
+            <p class="text-xs text-slate-300">Победил: <span class="text-emerald-300 font-semibold">${escapeHtml(winnerName)}</span>${m.result.score ? ` · Счёт: <span class="font-bold text-white">${escapeHtml(m.result.score)}</span>` : ''}</p>
+            ${hasBet ? `<p class="text-[11px] text-slate-400">Ставка: ${escapeHtml(pickLabel(m.userBet.pick, m))}${m.userBet.odds ? ` · Кф ${escapeHtml(m.userBet.odds)}` : ''}${m.userBet.amount ? ` · Сумма ${escapeHtml(m.userBet.amount)}` : ''}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportData(format) {
+      if (!matches.length) {
+        showToast('Нет данных для экспорта', 'info');
+        return;
+      }
+      let content = '';
+      let mime = 'application/json';
+      let ext = 'json';
+
+      if (format === 'json') {
+        content = JSON.stringify(matches, null, 2);
+      } else {
+        mime = 'text/csv;charset=utf-8;';
+        ext = 'csv';
+        const header = ['Дата', 'Спорт', 'Команда 1', 'Команда 2', 'Ставка', 'Кф', 'Сумма', 'Победитель', 'Счёт', 'Исход ставки'];
+        const rows = matches.map(m => {
+          const winner = m.result?.winner ? (m.result.winner === '1' ? m.team1 : m.result.winner === '2' ? m.team2 : 'Ничья') : '';
+          const betRes = (m.result?.winner && m.userBet?.pick) ? (m.result.winner === m.userBet.pick ? 'Выигрыш' : 'Проигрыш') : '';
+          return [
+            formatReadableDate(m.startTime),
+            SPORT_CONFIG[m.sport]?.label || m.sport,
+            m.team1, m.team2,
+            m.userBet?.pick ? pickLabel(m.userBet.pick, m) : '',
+            m.userBet?.odds || '',
+            m.userBet?.amount || '',
+            winner,
+            m.result?.score || '',
+            betRes
+          ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+        });
+        content = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ai-match-pulse-${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Файл ${ext.toUpperCase()} скачан!`, 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      loadNotifiedIds();
+      updateNotifStatusText();
+      try {
+        const raw = localStorage.getItem(STORAGE_MATCHES_KEY);
+        if (raw) {
+          matches = JSON.parse(raw);
+        } else {
+          loadDemoMatches(false);
+        }
+      } catch (e) {
+        loadDemoMatches(false);
+      }
+
+      const def = new Date(Date.now() + 2 * 60 * 60 * 1000);
+      document.getElementById('startTimeInput').value = formatDateTimeInput(def);
+
+      renderMatches();
+      checkUpcomingNotifications(Date.now());
+      setInterval(tickTimers, 1000);
+    });
+  </script>
+</body>
+</html>
+```
