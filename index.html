@@ -113,7 +113,15 @@
     <!-- Вкладка: Настройки -->
     <section id="tab-settings" class="hidden space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h2 class="text-sm font-semibold text-white">Настройки ИИ-провайдера</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white">Настройки ИИ-провайдера</h2>
+          <button onclick="applyFreePresets()" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition">
+            ✨ Подтянуть бесплатные сервисы
+          </button>
+        </div>
+
+        <div id="freePresetsList" class="hidden text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-1"></div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Провайдер</label>
@@ -127,7 +135,12 @@
           </div>
           <div>
             <label class="block text-xs text-slate-400 mb-1">Активный API-ключ</label>
-            <input id="apiKeyInput" type="password" placeholder="Вставьте ключ..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+            <div class="flex gap-2">
+              <input id="apiKeyInput" type="password" placeholder="Вставьте ключ..." class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+              <button type="button" onclick="clearActiveApiKey()" class="px-3 py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-xs font-semibold shrink-0 transition" title="Удалить активный ключ">
+                Удалить
+              </button>
+            </div>
           </div>
         </div>
 
@@ -136,6 +149,7 @@
             <label class="block text-xs text-slate-400 mb-1">Модель Gemini</label>
             <select id="geminiModelSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
               <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
               <option value="gemini-2.0-flash">gemini-2.0-flash</option>
             </select>
           </div>
@@ -157,10 +171,22 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <input id="keyGeminiInput" type="password" placeholder="Ключ Gemini (резерв)" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="keyOpenRouterInput" type="password" placeholder="Ключ OpenRouter (резерв)" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="keyGroqInput" type="password" placeholder="Ключ Groq (резерв)" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="keyHuggingFaceInput" type="password" placeholder="Ключ Hugging Face (резерв)" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <div class="flex gap-1.5">
+            <input id="keyGeminiInput" type="password" placeholder="Ключ Gemini (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <button type="button" onclick="clearReserveKey('gemini', 'keyGeminiInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Gemini">✕</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="keyOpenRouterInput" type="password" placeholder="Ключ OpenRouter (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <button type="button" onclick="clearReserveKey('openrouter', 'keyOpenRouterInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ OpenRouter">✕</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="keyGroqInput" type="password" placeholder="Ключ Groq (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <button type="button" onclick="clearReserveKey('groq', 'keyGroqInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Groq">✕</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="keyHuggingFaceInput" type="password" placeholder="Ключ Hugging Face (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            <button type="button" onclick="clearReserveKey('huggingface', 'keyHuggingFaceInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Hugging Face">✕</button>
+          </div>
         </div>
 
         <button onclick="saveSettingsFromUI()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
@@ -301,13 +327,16 @@
       return `${pad(h)}:${pad(m)}:${pad(r)}`;
     }
 
-    function showToast(msg) {
+    function showToast(msg, type = 'ok') {
       const box = document.getElementById('toastBox');
       if (!box) return;
       box.textContent = msg;
+      box.className = `fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] px-4 py-2.5 rounded-xl text-white text-sm font-medium shadow-lg text-center ${
+        type === 'err' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'
+      }`;
       box.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => box.classList.add('hidden'), 2600);
+      showToast._t = setTimeout(() => box.classList.add('hidden'), 3200);
     }
 
     function getMatchDurationSec(m) {
@@ -370,31 +399,219 @@
       if (tab === 'picks') renderPicks();
     }
 
-    // Универсальный запрос к настроенному ИИ-провайдеру (с поддержкой grounding для Gemini)
+    function getActiveApiKey() {
+      const p = settings.provider || 'openrouter';
+      return ((settings.keys && settings.keys[p]) || settings.apiKey || '').trim();
+    }
+
+    function clearActiveApiKey() {
+      const p = document.getElementById('apiProviderSelect')?.value || settings.provider || 'openrouter';
+      settings.apiKey = '';
+      settings.keys = settings.keys && typeof settings.keys === 'object' ? settings.keys : {};
+      settings.keys[p] = '';
+      const activeEl = document.getElementById('apiKeyInput');
+      if (activeEl) activeEl.value = '';
+      const reserveMap = {
+        gemini: 'keyGeminiInput',
+        openrouter: 'keyOpenRouterInput',
+        groq: 'keyGroqInput',
+        huggingface: 'keyHuggingFaceInput'
+      };
+      if (reserveMap[p]) {
+        const resEl = document.getElementById(reserveMap[p]);
+        if (resEl) resEl.value = '';
+      }
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+      updateHeaderApiBadge();
+      showToast(`Ключ для «${p}» удалён`);
+    }
+
+    function clearReserveKey(provider, inputId) {
+      settings.keys = settings.keys && typeof settings.keys === 'object' ? settings.keys : {};
+      settings.keys[provider] = '';
+      if (settings.provider === provider) {
+        settings.apiKey = '';
+        const activeEl = document.getElementById('apiKeyInput');
+        if (activeEl) activeEl.value = '';
+      }
+      const el = document.getElementById(inputId);
+      if (el) el.value = '';
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+      updateHeaderApiBadge();
+      showToast(`Резервный ключ «${provider}» удалён`);
+    }
+
+    function applyFreePresets() {
+      const list = document.getElementById('freePresetsList');
+      settings.customUrl = 'https://openrouter.ai/api/v1/chat/completions';
+      settings.customModel = 'openrouter/free';
+      settings.geminiModel = 'gemini-2.5-flash';
+      const urlEl = document.getElementById('customUrlInput');
+      const modelEl = document.getElementById('customModelInput');
+      const gemEl = document.getElementById('geminiModelSelect');
+      if (urlEl) urlEl.value = settings.customUrl;
+      if (modelEl) modelEl.value = settings.customModel;
+      if (gemEl) gemEl.value = settings.geminiModel;
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+
+      if (list) {
+        list.innerHTML = `
+          <div class="font-semibold text-indigo-300 mb-1">Готовые бесплатные эндпоинты и модели:</div>
+          <div>• <b>OpenRouter:</b> <code>openrouter/free</code> (или <code>google/gemini-2.0-flash-exp:free</code>)</div>
+          <div>• <b>Groq:</b> <code>llama-3.1-8b-instant</code> (очень быстрый)</div>
+          <div>• <b>Hugging Face:</b> <code>deepseek-ai/DeepSeek-V3-0324</code></div>
+          <div>• <b>Gemini:</b> <code>gemini-2.5-flash</code></div>
+        `;
+        list.classList.remove('hidden');
+      }
+      showToast('Бесплатные сервисы и модели подтянуты');
+    }
+
+    // Запрашивает список доступных Gemini-моделей с поддержкой generateContent
+    async function fetchAvailableGeminiModels(key, signal) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`;
+        const resp = await fetch(url, { method: 'GET', signal });
+        if (!resp.ok) return [];
+        const data = await resp.json();
+        const models = Array.isArray(data?.models) ? data.models : [];
+        return models
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(name => name && !/(gemma-|tts|audio|image|live|embedding|veo|imagen|preview)/i.test(name));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // Универсальный запрос к настроенному ИИ-провайдеру с таймаутом и диагностикой ошибок
     async function callConfiguredAI(prompt) {
       const p = settings.provider || 'openrouter';
-      const key = (settings.keys && settings.keys[p]) || settings.apiKey || '';
-      if (!key) return null;
+      const key = getActiveApiKey();
+      if (!key) {
+        return { ok: false, error: 'NO_KEY', message: 'Не задан API-ключ во вкладке «Настройки»' };
+      }
+
+      // Вспомогательный fetch с индивидуальным таймаутом на попытку
+      const fetchWithTimeout = async (url, options, timeoutMs = 11000) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: ctrl.signal });
+        } finally {
+          clearTimeout(tid);
+        }
+      };
 
       try {
         if (p === 'gemini') {
-          const model = settings.geminiModel || 'gemini-2.5-flash';
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-          const body = {
-            contents: [{ role: 'user', parts: [{ text: prompt }] }]
-          };
-          if (settings.useSearch) {
-            body.tools = [{ google_search: {} }];
+          const rawPrimary = (settings.geminiModel || 'gemini-2.5-flash').replace(/^models\//, '');
+          const primaryModel = (rawPrimary === 'gemini-1.5-flash' || /^gemma-/i.test(rawPrimary))
+            ? 'gemini-2.5-flash'
+            : rawPrimary;
+          const fallbackModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter(m => m !== primaryModel);
+          let modelsToTry = [primaryModel, ...fallbackModels];
+
+          let lastErr = '';
+          let lastCode = 'TIMEOUT';
+          let discoveredTried = false;
+          let timedOutAny = false;
+
+          for (let i = 0; i < modelsToTry.length; i++) {
+            const model = modelsToTry[i];
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+            const body = {
+              contents: [{ role: 'user', parts: [{ text: prompt }] }]
+            };
+            if (settings.useSearch) {
+              body.tools = [{ google_search: {} }];
+            }
+
+            let resp = null;
+            try {
+              resp = await fetchWithTimeout(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+              }, 11000);
+            } catch (e) {
+              if (e?.name === 'AbortError') {
+                timedOutAny = true;
+                lastCode = 'TIMEOUT';
+                lastErr = `Gemini (${model}): таймаут 11 сек`;
+                continue;
+              }
+              throw e;
+            }
+
+            // При временной перегрузке (503) делаем один быстрый ретрай той же модели
+            if (resp.status === 503) {
+              await new Promise(r => setTimeout(r, 500));
+              try {
+                resp = await fetchWithTimeout(url, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(body)
+                }, 10000);
+              } catch (e) {
+                if (e?.name === 'AbortError') {
+                  timedOutAny = true;
+                  lastCode = 'TIMEOUT';
+                  lastErr = `Gemini (${model}): таймаут при повторе 503`;
+                  continue;
+                }
+                throw e;
+              }
+            }
+
+            if (resp.ok) {
+              const data = await resp.json();
+              const text = data?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('\n') || '';
+              if (!text.trim()) return { ok: false, error: 'EMPTY', message: 'Пустой ответ от Gemini' };
+              if (model !== settings.geminiModel) {
+                settings.geminiModel = model;
+                localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+                const sel = document.getElementById('geminiModelSelect');
+                if (sel && ![...sel.options].some(o => o.value === model)) {
+                  const opt = document.createElement('option');
+                  opt.value = model;
+                  opt.textContent = model;
+                  sel.prepend(opt);
+                }
+                if (sel) sel.value = model;
+              }
+              return { ok: true, text: text.trim() };
+            }
+
+            lastCode = `HTTP_${resp.status}`;
+            let detail = '';
+            try {
+              const errJson = await resp.json();
+              detail = errJson?.error?.message || '';
+            } catch (e) {}
+            lastErr = `Gemini (${model}) ${resp.status}${detail ? ': ' + detail : ''}`;
+
+            // Если ключ неверный (401/403) — перебор моделей не поможет
+            if (resp.status === 401 || resp.status === 403) break;
+
+            // Если все модели вернули 404 или 503 — один раз спросим ListModels (без gemma-)
+            if ((resp.status === 404 || resp.status === 503) && i === modelsToTry.length - 1 && !discoveredTried) {
+              discoveredTried = true;
+              const ctrlList = new AbortController();
+              const tidList = setTimeout(() => ctrlList.abort(), 6000);
+              const liveModels = await fetchAvailableGeminiModels(key, ctrlList.signal).finally(() => clearTimeout(tidList));
+              const extra = liveModels.filter(m => !modelsToTry.includes(m)).slice(0, 2);
+              if (extra.length) {
+                modelsToTry = modelsToTry.concat(extra);
+              }
+            }
           }
-          const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-          });
-          if (!resp.ok) throw new Error('Gemini HTTP ' + resp.status);
-          const data = await resp.json();
-          const text = data?.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('\n') || '';
-          return text.trim() || null;
+
+          return {
+            ok: false,
+            error: lastCode,
+            message: lastErr || (timedOutAny ? 'Gemini не ответил вовремя (попробуйте ещё раз)' : 'Gemini временно перегружен (503)')
+          };
         }
 
         let url = settings.customUrl || 'https://openrouter.ai/api/v1/chat/completions';
@@ -410,7 +627,7 @@
           model = settings.customModel || 'deepseek-ai/DeepSeek-V3-0324';
         }
 
-        const resp = await fetch(url, {
+        const resp = await fetchWithTimeout(url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -421,31 +638,42 @@
             messages: [{ role: 'user', content: prompt }],
             temperature: 0.2
           })
-        });
-        if (!resp.ok) throw new Error(`${p} HTTP ${resp.status}`);
+        }, 16000);
+        if (!resp.ok) {
+          return { ok: false, error: `HTTP_${resp.status}`, message: `${p} вернул ошибку ${resp.status}` };
+        }
         const data = await resp.json();
-        return data?.choices?.[0]?.message?.content?.trim() || null;
+        const text = data?.choices?.[0]?.message?.content?.trim() || '';
+        if (!text) return { ok: false, error: 'EMPTY', message: `Пустой ответ от ${p}` };
+        return { ok: true, text };
       } catch (e) {
-        console.warn('AI call error:', e);
-        return null;
+        if (e?.name === 'AbortError') {
+          return { ok: false, error: 'TIMEOUT', message: 'Таймаут запроса к ИИ' };
+        }
+        return { ok: false, error: 'NETWORK', message: `Ошибка сети/CORS: ${e?.message || 'проверьте ключ'}` };
       }
     }
 
     function extractJsonBlock(text) {
       if (!text) return null;
-      try {
-        const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-        const raw = fenced ? fenced[1] : text;
-        const startArr = raw.indexOf('[');
-        const startObj = raw.indexOf('{');
-        let start = -1;
-        if (startArr !== -1 && (startObj === -1 || startArr < startObj)) start = startArr;
-        else if (startObj !== -1) start = startObj;
-        if (start === -1) return null;
-        return JSON.parse(raw.slice(start));
-      } catch (e) {
-        return null;
+      const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const raw = (fenced ? fenced[1] : text).trim();
+      const candidates = [raw];
+
+      const arrStart = raw.indexOf('[');
+      const arrEnd = raw.lastIndexOf(']');
+      if (arrStart !== -1 && arrEnd > arrStart) candidates.push(raw.slice(arrStart, arrEnd + 1));
+
+      const objStart = raw.indexOf('{');
+      const objEnd = raw.lastIndexOf('}');
+      if (objStart !== -1 && objEnd > objStart) candidates.push(raw.slice(objStart, objEnd + 1));
+
+      for (const c of candidates) {
+        try {
+          return JSON.parse(c);
+        } catch (e) {}
       }
+      return null;
     }
 
     function evaluateBetResult(scoreText, userBet) {
@@ -469,7 +697,7 @@
       });
 
       if (!targetMatches.length) {
-        if (!silent) showToast('Нет LIVE или завершённых матчей для проверки');
+        if (!silent) showToast('Нет LIVE или завершённых матчей для проверки', 'warn');
         return;
       }
 
@@ -483,16 +711,22 @@
       const listText = targetMatches.map(m => `- ID: ${m.id} | ${m.teamA} - ${m.teamB} | Статус: ${getMatchStatus(m, now)} | Дата: ${m.startTime}`).join('\n');
       const prompt = `Найди актуальный текущий (для LIVE) или итоговый (для FINISHED) счёт для следующих спортивных матчей. Верни ТОЛЬКО JSON-массив объектов формата: [{"id":"...","score":"2:1","finished":true}]. Если счёт найти не удалось, верни score: null.\n\n${listText}`;
 
-      const raw = await callConfiguredAI(prompt);
-      const parsed = extractJsonBlock(raw);
+      const res = await callConfiguredAI(prompt);
+      const parsed = res.ok ? extractJsonBlock(res.text) : null;
+      const items = Array.isArray(parsed)
+        ? parsed
+        : (parsed && Array.isArray(parsed.matches) ? parsed.matches : []);
 
-      if (Array.isArray(parsed)) {
+      if (items.length > 0) {
         const stamp = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        parsed.forEach(item => {
-          if (!item || !item.id || !item.score) return;
-          const m = matches.find(x => x.id === item.id);
+        items.forEach(item => {
+          if (!item) return;
+          const targetId = item.id || item.matchId;
+          const rawScore = item.score ?? item.currentScore ?? item.resultScore;
+          if (!rawScore || String(rawScore).toLowerCase() === 'null') return;
+          const m = matches.find(x => x.id === targetId) || targetMatches[0];
           if (!m) return;
-          m.score = String(item.score).trim();
+          m.score = String(rawScore).trim();
           m.scoreUpdatedAt = stamp;
           if (item.finished || getMatchStatus(m, now) === 'FINISHED') {
             const evalRes = evaluateBetResult(m.score, m.userBet);
@@ -507,7 +741,7 @@
         renderMatches();
         if (!silent) showToast(`Обновлено счетов: ${updatedCount}`);
       } else if (!silent) {
-        showToast('Не удалось получить свежие счета (проверьте API-ключ и поиск)');
+        showToast(res.ok ? 'ИИ ответил, но актуальный счёт не подтверждён' : res.message, 'warn');
       }
 
       if (btn) {
@@ -556,8 +790,8 @@
       const tomorrow = formatDateInput(new Date(Date.now() + 24 * 3600 * 1000));
       const prompt = `Подбери 10 ближайших спортивных матчей на сегодня (${today}) и завтра (${tomorrow}) по разным видам спорта (football, hockey, basketball, tennis), где вероятность выбранного исхода (П1, Ничья или П2) не ниже 60%. Ориентируйся на котировки ${svc.name}. Верни ТОЛЬКО JSON-массив из 10 объектов формата: [{"sport":"football","teamA":"...","teamB":"...","startTime":"${today}T19:00:00","prob":72,"recommendation":"П1","odds":1.65}].`;
 
-      const raw = await callConfiguredAI(prompt);
-      const parsed = extractJsonBlock(raw);
+      const res = await callConfiguredAI(prompt);
+      const parsed = res.ok ? extractJsonBlock(res.text) : null;
 
       if (Array.isArray(parsed) && parsed.length > 0) {
         topPicks = parsed.slice(0, 10).map((item, idx) => ({
@@ -573,7 +807,7 @@
       } else {
         topPicks = buildDemoTop10Picks();
         if (note) {
-          note.textContent = 'Показана демо-подборка топ-10 (60%+): добавьте API-ключ с поиском в «Настройках», чтобы ИИ подбирал реальные матчи.';
+          note.textContent = `Показана демо-подборка топ-10 (60%+): ${res.ok ? 'не удалось разобрать JSON' : res.message}.`;
           note.classList.remove('hidden');
         }
       }
@@ -657,7 +891,7 @@
 
     function addSelectedPicksToMatches() {
       const chosen = topPicks.filter(p => selectedPickIds.has(p.id));
-      if (!chosen.length) return showToast('Отметьте хотя бы один матч');
+      if (!chosen.length) return showToast('Отметьте хотя бы один матч', 'warn');
       const svc = getActiveQuoteService();
 
       chosen.forEach(p => {
@@ -701,7 +935,7 @@
         <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
           <div>
             <div class="font-semibold text-white">${m.teamA} — ${m.teamB}</div>
-            <div class="text-slate-400">Ставка: ${m.userBet || 'не выбрана'} · ${m.aiCheckedAt || 'без проверки ИИ'}</div>
+            <div class="text-slate-400">Ставка: ${m.userBet || 'не выбрана'} · ${m.aiCheckedAt || 'без проверки ИИ'}${m.score ? ` · Счёт: ${m.score}` : ''}</div>
           </div>
           <span class="text-xs text-slate-300">${getMatchStatus(m)}</span>
         </div>
@@ -716,29 +950,60 @@
       const m = matches.find(x => x.id === matchId);
       if (!m) return;
       m.userBet = m.userBet === choice ? '' : choice;
+      if (m.score && getMatchStatus(m) === 'FINISHED') {
+        m.result = evaluateBetResult(m.score, m.userBet) || '';
+      }
       localStorage.setItem(STORAGE_MATCHES_KEY, JSON.stringify(matches));
       renderMatches();
     }
 
-    function checkMatchWithAI(matchId) {
+    async function checkMatchWithAI(matchId) {
       const m = matches.find(x => x.id === matchId);
       if (!m) return;
-      const key = settings.keys?.[settings.provider] || settings.apiKey;
+      const svc = getActiveQuoteService();
+      const now = Date.now();
+      const status = getMatchStatus(m, now);
+
       m.aiCheckedAt = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      m.probs = { p1: 54, draw: 21, p2: 25 };
-      m.newsSummary = key
-        ? `Проверка через ${settings.provider} выполнена (локальный быстрый отчёт).`
-        : 'API-ключ не задан — показана базовая статистическая оценка. Добавьте ключ во вкладке «Настройки».';
-      m.oddsSummary = `Оценка вероятностей: П1 54% · X 21% · П2 25%.`;
-      m.aiSummary = `Рекомендация: сверьте линию в выбранном сервисе котировок перед ставкой (${m.userBet || 'ставка не выбрана'}).`;
+      const prompt = `Проанализируй матч ${m.teamA} — ${m.teamB} (${SPORT_CONFIG[m.sport]?.label || m.sport}, старт ${m.startTime}, статус ${status}). Ориентир котировок: ${svc.name}. Верни ТОЛЬКО JSON: {"p1":52,"draw":22,"p2":26,"score":null,"news":"...","odds":"...","summary":"..."}.`;
+
+      const res = await callConfiguredAI(prompt);
+      const parsed = res.ok ? extractJsonBlock(res.text) : null;
+
+      if (parsed && typeof parsed === 'object') {
+        const p1 = Math.max(1, Math.min(98, Number(parsed.p1) || 50));
+        const p2 = Math.max(1, Math.min(98, Number(parsed.p2) || 25));
+        const draw = Math.max(0, Math.min(98, Number(parsed.draw) || Math.max(0, 100 - p1 - p2)));
+        m.probs = { p1, draw, p2 };
+        if (parsed.score) {
+          m.score = String(parsed.score).trim();
+          m.scoreUpdatedAt = m.aiCheckedAt;
+          if (status === 'FINISHED') {
+            const evalRes = evaluateBetResult(m.score, m.userBet);
+            if (evalRes) m.result = evalRes;
+          }
+        }
+        m.newsSummary = parsed.news || `Проверка через ${settings.provider} выполнена.`;
+        m.oddsSummary = parsed.odds || `Оценка вероятностей: П1 ${p1}% · X ${draw}% · П2 ${p2}%.`;
+        m.aiSummary = parsed.summary || `Рекомендация: сверьте линию в «${svc.name}».`;
+        showToast('Анализ ИИ обновлён');
+      } else {
+        m.probs = m.probs || { p1: 54, draw: 21, p2: 25 };
+        m.newsSummary = res.ok
+          ? 'Модель вернула текст без JSON — проверьте настройки провайдера.'
+          : `${res.message}. Показана базовая оценка без сети.`;
+        m.oddsSummary = `Оценка вероятностей: П1 ${m.probs.p1}% · X ${m.probs.draw}% · П2 ${m.probs.p2}%.`;
+        m.aiSummary = `Статус: ${res.ok ? 'ошибка разбора' : res.error}. Откройте «${svc.name}» для сверки линии.`;
+        showToast(res.ok ? 'Не удалось разобрать ответ ИИ' : res.message, 'warn');
+      }
+
       localStorage.setItem(STORAGE_MATCHES_KEY, JSON.stringify(matches));
       renderMatches();
       document.getElementById(`acc-ai-${matchId}`)?.classList.remove('hidden');
-      showToast('Анализ обновлён');
     }
 
     function updateHeaderApiBadge() {
-      const key = settings.keys?.[settings.provider] || settings.apiKey;
+      const key = getActiveApiKey();
       const dot = document.getElementById('headerApiDot');
       const txt = document.getElementById('headerApiText');
       if (dot) dot.className = `w-2 h-2 rounded-full ${key ? 'bg-emerald-400' : 'bg-amber-400'}`;
@@ -751,7 +1016,7 @@
       document.getElementById('geminiOptionsBlock')?.classList.toggle('hidden', p !== 'gemini');
       document.getElementById('openaiCompatBlock')?.classList.toggle('hidden', p === 'gemini');
       const keyInput = document.getElementById('apiKeyInput');
-      if (keyInput) keyInput.value = settings.keys?.[p] || settings.apiKey || '';
+      if (keyInput) keyInput.value = (settings.keys && settings.keys[p]) || settings.apiKey || '';
       updateHeaderApiBadge();
     }
 
@@ -787,7 +1052,7 @@
         groq: (document.getElementById('keyGroqInput')?.value || '').trim(),
         huggingface: (document.getElementById('keyHuggingFaceInput')?.value || '').trim()
       };
-      if (activeKey) settings.keys[p] = activeKey;
+      settings.keys[p] = activeKey;
       settings.geminiModel = document.getElementById('geminiModelSelect')?.value || 'gemini-2.5-flash';
       settings.useSearch = Boolean(document.getElementById('useSearchCheckbox')?.checked);
       settings.customUrl = (document.getElementById('customUrlInput')?.value || '').trim();
@@ -835,7 +1100,7 @@
     function addQuoteService() {
       const name = (document.getElementById('newQuoteNameInput')?.value || '').trim();
       const url = (document.getElementById('newQuoteUrlInput')?.value || '').trim();
-      if (!name || !url) return showToast('Укажите название и ссылку');
+      if (!name || !url) return showToast('Укажите название и ссылку', 'warn');
       const id = 'qs-' + Date.now();
       quoteServices.push({ id, name, url });
       activeQuoteId = id;
@@ -847,7 +1112,7 @@
     }
 
     function removeActiveQuoteService() {
-      if (quoteServices.length <= 1) return showToast('Нужен хотя бы один сервис');
+      if (quoteServices.length <= 1) return showToast('Нужен хотя бы один сервис', 'warn');
       quoteServices = quoteServices.filter(s => s.id !== activeQuoteId);
       activeQuoteId = quoteServices[0].id;
       saveQuoteServices();
@@ -947,7 +1212,7 @@
       const teamB = (document.getElementById('mTeamB')?.value || '').trim();
       const sport = document.getElementById('mSport')?.value || 'hockey';
       const startVal = document.getElementById('mStartTime')?.value;
-      if (!teamA || !teamB || !startVal) return showToast('Заполните команды и время');
+      if (!teamA || !teamB || !startVal) return showToast('Заполните команды и время', 'warn');
       matches.unshift({
         id: 'm-' + Date.now(),
         sport,
@@ -1157,7 +1422,7 @@
         console.warn('Render init warning:', e);
       }
 
-      if ((settings.keys && settings.keys[settings.provider]) || settings.apiKey) {
+      if (getActiveApiKey()) {
         refreshResultsWithAI(true);
       }
 
