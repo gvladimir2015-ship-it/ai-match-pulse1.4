@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+    section[id^="tab-"].hidden { display: none !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
@@ -272,253 +273,7 @@
       </button>
       <button id="nav-settings" onclick="switchTab('settings')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-on value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-            </select>
-          </div>
-          <label class="flex items-center gap-2 text-xs text-slate-300 pt-6">
-            <input id="useSearchCheckbox" type="checkbox" class="rounded bg-slate-800 border-slate-600" />
-            Использовать поиск (grounding)
-          </label>
-        </div>
-
-        <div id="openaiCompatBlock" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Base URL</label>
-            <input id="customUrlInput" type="text" placeholder="https://openrouter.ai/api/v1/chat/completions" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Модель</label>
-            <input id="customModelInput" type="text" placeholder="openrouter/free" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <div class="flex gap-1.5">
-            <input id="keyGeminiInput" type="password" placeholder="Ключ Gemini (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('gemini', 'keyGeminiInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Gemini">✕</button>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="keyOpenRouterInput" type="password" placeholder="Ключ OpenRouter (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('openrouter', 'keyOpenRouterInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ OpenRouter">✕</button>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="keyGroqInput" type="password" placeholder="Ключ Groq (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('groq', 'keyGroqInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Groq">✕</button>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="keyHuggingFaceInput" type="password" placeholder="Ключ Hugging Face (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('huggingface', 'keyHuggingFaceInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Hugging Face">✕</button>
-          </div>
-        </div>
-
-        <button onclick="saveSettingsFromUI()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-          Сохранить настройки ИИ
-        </button>
-      </div>
-
-      <!-- Блок Сервисы котировок -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-white">Сервис котировок (быстрый переход)</h2>
-          <span id="notifStatusText" class="text-xs text-slate-400"></span>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2">
-          <select id="quoteServiceSelect" onchange="setActiveQuoteService(this.value)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
-          <button onclick="removeActiveQuoteService()" class="px-3 py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-xs font-medium transition">
-            Удалить
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="newQuoteNameInput" type="text" placeholder="Название сервиса" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="newQuoteUrlInput" type="url" placeholder="https://example.com" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <button onclick="addQuoteService()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-            + Добавить сервис котировок
-          </button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Модалка добавления матча -->
-  <div id="addMatchModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3">
-      <h3 class="text-base font-bold text-white">Новый матч</h3>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="mTeamA" type="text" placeholder="Команда 1" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-        <input id="mTeamB" type="text" placeholder="Команда 2" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <select id="mSport" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
-          <option value="hockey">Хоккей</option>
-          <option value="football">Футбол</option>
-          <option value="basketball">Баскетбол</option>
-          <option value="tennis">Теннис</option>
-        </select>
-        <input id="mStartTime" type="datetime-local" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeAddMatchModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">Отмена</button>
-        <button onclick="createMatchFromModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">Добавить</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Нижняя навигация (5 вкладок) -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur border-t border-slate-800">
-    <div class="max-w-3xl mx-auto grid grid-cols-5">
-      <button id="nav-matches" onclick="switchTab('matches')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-indigo-400 border-t-2 border-indigo-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h12" />
-        </svg>
-        <span>Матчи</span>
-      </button>
-      <button id="nav-picks" onclick="switchTab('picks')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-        </svg>
-        <span>Подборка</span>
-      </button>
-      <button id="nav-add" onclick="openAddMatchModal()" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-        </svg>
-        <span>Добавить</span>
-      </button>
-      <button id="nav-history" onclick="switchTab('history')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m5-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span>История</span>
-      </button>
-      <button id="nav-settings" onclick="switchTab('settings')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-on value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-            </select>
-          </div>
-          <label class="flex items-center gap-2 text-xs text-slate-300 pt-6">
-            <input id="useSearchCheckbox" type="checkbox" class="rounded bg-slate-800 border-slate-600" />
-            Использовать поиск (grounding)
-          </label>
-        </div>
-
-        <div id="openaiCompatBlock" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Base URL</label>
-            <input id="customUrlInput" type="text" placeholder="https://openrouter.ai/api/v1/chat/completions" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Модель</label>
-            <input id="customModelInput" type="text" placeholder="openrouter/free" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-          <div class="flex gap-1.5">
-            <input id="keyGeminiInput" type="password" placeholder="Ключ Gemini (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('gemini', 'keyGeminiInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Gemini">✕</button>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="keyOpenRouterInput" type="password" placeholder="Ключ OpenRouter (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('openrouter', 'keyOpenRouterInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ OpenRouter">✕</button>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="keyGroqInput" type="password" placeholder="Ключ Groq (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('groq', 'keyGroqInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Groq">✕</button>
-          </div>
-          <div class="flex gap-1.5">
-            <input id="keyHuggingFaceInput" type="password" placeholder="Ключ Hugging Face (резерв)" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <button type="button" onclick="clearReserveKey('huggingface', 'keyHuggingFaceInput')" class="px-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 text-xs transition" title="Стереть ключ Hugging Face">✕</button>
-          </div>
-        </div>
-
-        <button onclick="saveSettingsFromUI()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
-          Сохранить настройки ИИ
-        </button>
-      </div>
-
-      <!-- Блок Сервисы котировок -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-white">Сервис котировок (быстрый переход)</h2>
-          <span id="notifStatusText" class="text-xs text-slate-400"></span>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2">
-          <select id="quoteServiceSelect" onchange="setActiveQuoteService(this.value)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"></select>
-          <button onclick="removeActiveQuoteService()" class="px-3 py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-xs font-medium transition">
-            Удалить
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="newQuoteNameInput" type="text" placeholder="Название сервиса" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <input id="newQuoteUrlInput" type="url" placeholder="https://example.com" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-          <button onclick="addQuoteService()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-            + Добавить сервис котировок
-          </button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Модалка добавления матча -->
-  <div id="addMatchModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3">
-      <h3 class="text-base font-bold text-white">Новый матч</h3>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="mTeamA" type="text" placeholder="Команда 1" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-        <input id="mTeamB" type="text" placeholder="Команда 2" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <select id="mSport" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
-          <option value="hockey">Хоккей</option>
-          <option value="football">Футбол</option>
-          <option value="basketball">Баскетбол</option>
-          <option value="tennis">Теннис</option>
-        </select>
-        <input id="mStartTime" type="datetime-local" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeAddMatchModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">Отмена</button>
-        <button onclick="createMatchFromModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">Добавить</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Нижняя навигация (5 вкладок) -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur border-t border-slate-800">
-    <div class="max-w-3xl mx-auto grid grid-cols-5">
-      <button id="nav-matches" onclick="switchTab('matches')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-semibold text-indigo-400 border-t-2 border-indigo-400">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h12" />
-        </svg>
-        <span>Матчи</span>
-      </button>
-      <button id="nav-picks" onclick="switchTab('picks')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
-        </svg>
-        <span>Подборка</span>
-      </button>
-      <button id="nav-add" onclick="openAddMatchModal()" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-        </svg>
-        <span>Добавить</span>
-      </button>
-      <button id="nav-history" onclick="switchTab('history')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m5-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span>История</span>
-      </button>
-      <button id="nav-settings" onclick="switchTab('settings')" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
         <span>Настройки</span>
@@ -600,6 +355,25 @@
       return 'FINISHED';
     }
 
+    function getConfidenceHint(probs) {
+      const p = probs || { p1: 52, draw: 22, p2: 26 };
+      const maxVal = Math.max(p.p1 || 0, p.draw || 0, p.p2 || 0);
+      if (maxVal >= 62) {
+        return { label: 'Уверенный перевес', cls: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' };
+      }
+      if (maxVal >= 54) {
+        return { label: 'Умеренный перевес', cls: 'text-sky-300 bg-sky-500/15 border-sky-500/30' };
+      }
+      return { label: 'SKIP / слабый перевес', cls: 'text-amber-300 bg-amber-500/15 border-amber-500/30' };
+    }
+
+    function updateMatchNote(matchId, value) {
+      const m = matches.find(x => x.id === matchId);
+      if (!m) return;
+      m.postmortemNote = value;
+      localStorage.setItem(STORAGE_MATCHES_KEY, JSON.stringify(matches));
+    }
+
     function updateStats() {
       const now = Date.now();
       let finished = 0;
@@ -632,8 +406,10 @@
     }
 
     function switchTab(tab) {
-      ['matches', 'picks', 'history', 'settings'].forEach(t => {
-        document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+      const tabs = ['matches', 'picks', 'history', 'settings'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
         const nav = document.getElementById(`nav-${t}`);
         if (nav) {
           nav.className = t === tab
@@ -641,6 +417,7 @@
             : 'py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-400 border-t-2 border-transparent';
         }
       });
+      window.scrollTo({ top: 0, behavior: 'instant' });
       if (tab === 'history') renderHistory();
       if (tab === 'picks') renderPicks();
     }
@@ -713,7 +490,6 @@
       showToast('Бесплатные сервисы и модели подтянуты');
     }
 
-    // Запрашивает список доступных Gemini-моделей с поддержкой generateContent
     async function fetchAvailableGeminiModels(key, signal) {
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`;
@@ -730,7 +506,6 @@
       }
     }
 
-    // Универсальный запрос к настроенному ИИ-провайдеру с таймаутом и диагностикой ошибок
     async function callConfiguredAI(prompt) {
       const p = settings.provider || 'openrouter';
       const key = getActiveApiKey();
@@ -738,7 +513,6 @@
         return { ok: false, error: 'NO_KEY', message: 'Не задан API-ключ во вкладке «Настройки»' };
       }
 
-      // Вспомогательный fetch с индивидуальным таймаутом на попытку
       const fetchWithTimeout = async (url, options, timeoutMs = 11000) => {
         const ctrl = new AbortController();
         const tid = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -790,7 +564,6 @@
               throw e;
             }
 
-            // При временной перегрузке (503) делаем один быстрый ретрай той же модели
             if (resp.status === 503) {
               await new Promise(r => setTimeout(r, 500));
               try {
@@ -837,10 +610,8 @@
             } catch (e) {}
             lastErr = `Gemini (${model}) ${resp.status}${detail ? ': ' + detail : ''}`;
 
-            // Если ключ неверный (401/403) — перебор моделей не поможет
             if (resp.status === 401 || resp.status === 403) break;
 
-            // Если все модели вернули 404 или 503 — один раз спросим ListModels (без gemma-)
             if ((resp.status === 404 || resp.status === 503) && i === modelsToTry.length - 1 && !discoveredTried) {
               discoveredTried = true;
               const ctrlList = new AbortController();
@@ -963,13 +734,18 @@
         ? parsed
         : (parsed && Array.isArray(parsed.matches) ? parsed.matches : []);
 
+      let hasExplicitNullScore = false;
+
       if (items.length > 0) {
         const stamp = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
         items.forEach(item => {
           if (!item) return;
           const targetId = item.id || item.matchId;
           const rawScore = item.score ?? item.currentScore ?? item.resultScore;
-          if (!rawScore || String(rawScore).toLowerCase() === 'null') return;
+          if (!rawScore || String(rawScore).toLowerCase() === 'null') {
+            hasExplicitNullScore = true;
+            return;
+          }
           const m = matches.find(x => x.id === targetId) || targetMatches[0];
           if (!m) return;
           m.score = String(rawScore).trim();
@@ -987,7 +763,13 @@
         renderMatches();
         if (!silent) showToast(`Обновлено счетов: ${updatedCount}`);
       } else if (!silent) {
-        showToast(res.ok ? 'ИИ ответил, но актуальный счёт не подтверждён' : res.message, 'warn');
+        if (!res.ok) {
+          showToast(res.message, 'warn');
+        } else if (hasExplicitNullScore) {
+          showToast('Для этих матчей счёт не найден (включите поиск или проверьте на сайте)', 'warn');
+        } else {
+          showToast('Счёт не изменён (нет подтверждённого результата)', 'warn');
+        }
       }
 
       if (btn) {
@@ -1179,11 +961,12 @@
       }
       box.innerHTML = matches.map(m => `
         <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2">
-          <div>
-            <div class="font-semibold text-white">${m.teamA} — ${m.teamB}</div>
+          <div class="min-w-0">
+            <div class="font-semibold text-white truncate">${m.teamA} — ${m.teamB}</div>
             <div class="text-slate-400">Ставка: ${m.userBet || 'не выбрана'} · ${m.aiCheckedAt || 'без проверки ИИ'}${m.score ? ` · Счёт: ${m.score}` : ''}</div>
+            ${m.postmortemNote ? `<div class="text-amber-300/90 mt-1">Заметка: ${m.postmortemNote}</div>` : ''}
           </div>
-          <span class="text-xs text-slate-300">${getMatchStatus(m)}</span>
+          <span class="text-xs text-slate-300 shrink-0">${getMatchStatus(m)}</span>
         </div>
       `).join('');
     }
@@ -1209,9 +992,10 @@
       const svc = getActiveQuoteService();
       const now = Date.now();
       const status = getMatchStatus(m, now);
+      const notesHint = m.postmortemNote ? ` Учти заметку пользователя по матчу/ошибкам: ${m.postmortemNote}.` : '';
 
       m.aiCheckedAt = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      const prompt = `Проанализируй матч ${m.teamA} — ${m.teamB} (${SPORT_CONFIG[m.sport]?.label || m.sport}, старт ${m.startTime}, статус ${status}). Ориентир котировок: ${svc.name}. Верни ТОЛЬКО JSON: {"p1":52,"draw":22,"p2":26,"score":null,"news":"...","odds":"...","summary":"..."}.`;
+      const prompt = `Проанализируй матч ${m.teamA} — ${m.teamB} (${SPORT_CONFIG[m.sport]?.label || m.sport}, старт ${m.startTime}, статус ${status}). Ориентир котировок: ${svc.name}.${notesHint} Верни ТОЛЬКО JSON: {"p1":52,"draw":22,"p2":26,"score":null,"news":"...","odds":"...","summary":"..."}.`;
 
       const res = await callConfiguredAI(prompt);
       const parsed = res.ok ? extractJsonBlock(res.text) : null;
@@ -1496,6 +1280,7 @@
         const cfg = SPORT_CONFIG[m.sport] || { label: 'Спорт', emoji: '🏅' };
         const status = getMatchStatus(m, now);
         const probs = m.probs || { p1: 52, draw: 22, p2: 26 };
+        const conf = getConfidenceHint(probs);
         const badge = status === 'LIVE'
           ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40">LIVE</span>'
           : status === 'FINISHED'
@@ -1546,9 +1331,12 @@
             </div>
 
             <div class="space-y-1.5">
-              <div class="flex justify-between text-xs">
+              <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="text-slate-300 font-medium">Вероятности ИИ</span>
-                <span class="text-slate-400">${m.aiCheckedAt || 'базовая оценка'}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${conf.cls}">${conf.label}</span>
+                  <span class="text-slate-400">${m.aiCheckedAt || 'базовая оценка'}</span>
+                </div>
               </div>
               <div class="flex justify-between text-[11px]">
                 <span class="text-emerald-400">П1: ${probs.p1}%</span>
@@ -1587,8 +1375,12 @@
               <button onclick="toggleAccordion('acc-ai-${m.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-200">
                 <span>🧠 Вывод ИИ</span><span>▾</span>
               </button>
-              <div id="acc-ai-${m.id}" class="hidden px-3 py-2 rounded-xl bg-slate-950/40 text-xs text-slate-300">
-                ${m.aiSummary || 'Нажмите «✨ Анализировать», чтобы получить разбор матча.'}
+              <div id="acc-ai-${m.id}" class="hidden px-3 py-2 rounded-xl bg-slate-950/40 text-xs text-slate-300 space-y-2">
+                <div>${m.aiSummary || 'Нажмите «✨ Анализировать», чтобы получить разбор матча.'}</div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Заметка / причина промаха</label>
+                  <input type="text" value="${(m.postmortemNote || '').replace(/"/g, '&quot;')}" onchange="updateMatchNote('${m.id}', this.value)" placeholder="Например: ротация, кубок, выезд..." class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200" />
+                </div>
               </div>
             </div>
 
@@ -1661,6 +1453,8 @@
       if (startDateEl) {
         startDateEl.value = formatDateInput(new Date());
       }
+
+      switchTab('matches');
 
       try {
         renderMatches();
