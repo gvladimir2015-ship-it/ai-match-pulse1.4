@@ -70,7 +70,6 @@
             <span>🔄 Обновить результаты</span>
           </button>
           <input id="startDateInput" type="date" class="bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-slate-200 text-xs min-w-0 flex-1 sm:flex-none" />
-          <button onclick="resetDemoMatches()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs shrink-0">Демо</button>
         </div>
       </div>
 
@@ -215,6 +214,21 @@
           <button onclick="addQuoteService()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
             + Добавить сервис котировок
           </button>
+        </div>
+      </div>
+
+      <!-- Блок управления списком матчей -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Управление списком матчей</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Очистка карточек на главном столе без удаления ключей ИИ и сервисов</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="clearAllMatches()" class="px-3.5 py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 border border-rose-500/40 text-rose-200 text-xs font-semibold shrink-0 transition">
+              Очистить список
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -1263,6 +1277,27 @@
       showToast('Загружены демо-матчи');
     }
 
+    function deleteMatchCard(matchId) {
+      const m = matches.find(x => x.id === matchId);
+      if (!m) return;
+      matches = matches.filter(x => x.id !== matchId);
+      localStorage.setItem(STORAGE_MATCHES_KEY, JSON.stringify(matches));
+      renderMatches();
+      showToast(`Карточка «${m.teamA} — ${m.teamB}» удалена`);
+    }
+
+    function clearAllMatches() {
+      if (!matches.length) {
+        showToast('Список матчей уже пуст', 'warn');
+        return;
+      }
+      matches = [];
+      localStorage.setItem(STORAGE_MATCHES_KEY, JSON.stringify(matches));
+      renderMatches();
+      renderHistory();
+      showToast('Список матчей очищен');
+    }
+
     function renderMatches() {
       const container = document.getElementById('matchesList');
       if (!container) return;
@@ -1299,7 +1334,12 @@
                 <span>${cfg.emoji} ${cfg.label}</span>
                 ${badge}
               </div>
-              <div class="text-xs text-slate-400">${startText}${m.extraMinutes ? ` · +${m.extraMinutes} мин` : ''}</div>
+              <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span>${startText}${m.extraMinutes ? ` · +${m.extraMinutes} мин` : ''}</span>
+                <button type="button" onclick="deleteMatchCard('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-800 border border-rose-500/40 text-rose-200 text-[11px] font-semibold transition" title="Удалить карточку">
+                  ✕ Удалить
+                </button>
+              </div>
             </div>
 
             <div class="flex items-center justify-between gap-2 text-base font-bold text-white">
